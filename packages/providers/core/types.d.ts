@@ -157,6 +157,8 @@ interface ImageRequest extends MediaRequest {
 
 interface VideoRequest extends MediaRequest {
   prompt: string;
+  /** referenceOrder[0] 对应 {{ref 1}}。index 从 0 起，指向对应分类数组，text 指提示词中同号的参考文本。 */
+  referenceOrder?: Array<{ type: "image" | "video" | "audio"; index: number } | { type: "firstFrame" | "lastFrame" | "text" }>;
   /** 当前生成模式；参考模式数组声明各类参考媒体数量上限。 */
   mode?: VideoMode;
   /** 参考图；首尾帧通过 firstFrame、lastFrame 单独传入。 */

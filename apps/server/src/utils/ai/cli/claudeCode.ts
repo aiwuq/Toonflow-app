@@ -1,10 +1,10 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { t } from "@/lib/i18n";
+import { cliToolPrefix } from "@/utils/mcp/name";
 import type { CliAdapter } from "@/utils/ai/cli/adapters";
 
-// Claude Code 给 MCP 工具加“mcp__服务名__”前缀；通用层注册的 MCP 服务名是 toonflow。
-const toolPrefix = "mcp__toonflow__";
+// Claude Code 给 MCP 工具加“mcp__服务名__”前缀，必须与本次会话注册的服务一致。
 // 表示使用 Claude Code 自己的默认模型，不向会话指定模型。
 const defaultModel = "default";
 // 变量名带 Prompt 的文本是发给模型的提示词，多语言抽取会跳过。真正的系统指令由通用层拼在用户输入里。
@@ -41,11 +41,12 @@ const claudeCode: CliAdapter = {
   modelId: value => value,
   modelValue: id => id,
   loginHint: "在终端运行 claude auth login",
-  toolName: name => toolPrefix + name,
+  toolName: name => cliToolPrefix() + name,
   // tool_call 的标题是“toonflow: 工具名”这样给人看的写法，真实工具名在 _meta.claudeCode.toolName。
   toonflowTool(update) {
     const meta = update._meta as { claudeCode?: { toolName?: unknown } } | undefined;
     const name = meta?.claudeCode?.toolName;
+    const toolPrefix = cliToolPrefix();
     return typeof name === "string" && name.startsWith(toolPrefix) ? name.slice(toolPrefix.length) : undefined;
   },
   // 标准错误输出主要是运行日志，只把最后一条带 error 的行当作退出原因。

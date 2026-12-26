@@ -1,5 +1,5 @@
 import { lstatSync, mkdir, mkdtemp, rename, rm } from "@toonflow/file";
-import { updateBaseUrls, type updateSnapshot } from "@toonflow/server/desktop";
+import { isWovenUpdateSource, type updateSnapshot } from "@toonflow/server/desktop";
 import { woven } from "../../../../woven";
 import { t } from "@toonflow/server/i18n";
 import { homedir } from "node:os";
@@ -12,7 +12,6 @@ type pkgTarget = { identifier: string; version: string; hash: string; pkg: packa
 export default function createMacPkgUpdater(resourcesDirectory: string, wovenMac = false) {
   const identifier = wovenMac ? woven.identifier : "local.toonflow.desktop";
   const cache = join(homedir(), "Library/Caches", `${identifier}.pkgUpdates`);
-  let noticeOnly = false;
   let local: versionInfo;
   let target: pkgTarget | undefined;
   let busy = false;
@@ -51,24 +50,18 @@ export default function createMacPkgUpdater(resourcesDirectory: string, wovenMac
     if (busy) throw new Error(t`已有更新任务正在执行`);
     busy = true;
     target = undefined;
-    noticeOnly = false;
     state = { version: "", hash: "", updateAvailable: false, updateReady: false, error: "" };
     try {
       const info = await getLocalInfo();
       if (info.channel !== "stable") return state;
       checkRunningVersion();
       const baseUrl = info.baseUrl;
-      // 画布版只从两个上游源读取版本信息。其安装包永远不能成为本应用的安装目标。
-      noticeOnly = wovenMac && Object.values(updateBaseUrls).includes(baseUrl.replace(/\/$/, ""));
-      const next = await readPackageManifest(info, "macos", noticeOnly ? "local.toonflow.desktop" : identifier);
+      if (wovenMac && !isWovenUpdateSource(baseUrl)) return state;
+      const next = await readPackageManifest(info, "macos", identifier);
       state.version = next.version;
       state.hash = next.hash;
       // 本地构建和官方构建的哈希可能不同，仅在版本号更高时提示更新。
       if (Bun.semver.order(next.version, info.version) <= 0) return state;
-      if (noticeOnly) {
-        state.updateAvailable = true;
-        return state;
-      }
       if (next.pkg === undefined) throw new Error(wovenMac ? t`请保存项目，退出 Woven 后使用完整的 Woven 安装包重新安装。` : t`请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。`);
       const prefix = wovenMac ? woven.name : "toonflow";
       if (!validAsset(next.pkg, `${prefix}-${next.version}-macos-${process.arch}.pkg`)) throw new Error(t`更新清单不匹配当前应用`);
@@ -133,5 +126,5 @@ export default function createMacPkgUpdater(resourcesDirectory: string, wovenMac
     } finally { busy = false; }
   }
 
-  return { getLocalInfo, checkForUpdate, updateInfo: () => ({ ...state, noticeOnly, updateProgress }), downloadUpdate, applyUpdate };
+  return { getLocalInfo, checkForUpdate, updateInfo: () => ({ ...state, updateProgress }), downloadUpdate, applyUpdate };
 }

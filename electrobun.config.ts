@@ -26,6 +26,7 @@ export default {
       // Hutch 0.30 按此字段选择托管运行时，Electrobun 2.0.7 的配置类型尚未声明该字段。
       version: runtimeInfo.version,
       entrypoint: "apps/desktop/src/bootstrap.ts", minify: true,
+      define: wovenMac ? { "process.env.WOVEN_MAC": '"1"', WOVEN_DESKTOP: "true" } : undefined,
       external: ["@silvia-odwyer/photon-node", "@firecrawl/anydoc", "@firecrawl/anydoc-wasm", "just-bash"],
     },
     copy: {
@@ -48,9 +49,13 @@ export default {
         "build/desktop/linux/linuxLauncher.js": "linuxLauncher.js",
       } : {}),
       "build/web": "views/mainview",
-      ...(wovenMac ? { "LICENSE": "licenses/toonflow.txt" } : {}),
+      ...(wovenMac ? {
+        "LICENSE": "licenses/LICENSE.txt",
+        "build/woven/NOTICE.txt": "licenses/NOTICE.txt",
+        "build/woven/pluginSdk": "pluginSdk",
+      } : {}),
       ...(process.env.TOONFLOW_STAGED_MODULES ? { [process.env.TOONFLOW_STAGED_MODULES]: "views/multiTenant" } : {}),
-      "build/mcp": "mcp",
+      ...(wovenMac ? { "build/mcp/stdio.js": "mcp/stdio.js" } : { "build/mcp": "mcp" }),
       "build/tools": "tools",
       // ACT: 团队暂不打包，恢复时取消注释。
       // "build/agents": "agents",
@@ -83,7 +88,7 @@ export default {
   },
   release: {
     // ACT: 构建基线和补丁固定取 GitHub；客户端更新源由设置单独控制，默认官方源。
-    baseUrl: `${process.env.GITHUB_SERVER_URL || "https://github.com"}/${process.env.GITHUB_REPOSITORY || "HBAI-Ltd/Toonflow-app"}/releases/latest/download`,
+    baseUrl: wovenMac ? "" : `${process.env.GITHUB_SERVER_URL || "https://github.com"}/${process.env.GITHUB_REPOSITORY || "HBAI-Ltd/Toonflow-app"}/releases/latest/download`,
     // ACT: 常规构建不访问更新服务器；release:desktop 显式开启增量构建。
     generatePatch: process.env.generateUpdatePatch === "1",
   },

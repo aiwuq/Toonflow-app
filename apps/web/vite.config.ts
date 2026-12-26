@@ -18,6 +18,7 @@ export default defineConfig(({ command }) => ({
   define: {
     "import.meta.env.appVersion": JSON.stringify(appVersion),
     "import.meta.env.wovenMac": JSON.stringify(wovenMac),
+    WOVEN_DESKTOP: JSON.stringify(wovenMac),
   },
   server: {
     proxy: {
@@ -47,6 +48,16 @@ export default defineConfig(({ command }) => ({
   plugins: [
     wovenMac && {
       name: "wovenMacBrand",
+      enforce: "pre",
+      resolveId(id) {
+        if (id === "@toonflow/assets/logo.svg" || id === "@toonflow/assets/logo.svg?raw") {
+          return id.endsWith("?raw") ? "\0wovenInlineLogo" : "\0wovenLogo";
+        }
+      },
+      load(id) {
+        if (id === "\0wovenLogo") return 'export default "/woven.png"';
+        if (id === "\0wovenInlineLogo") return `export default '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><image href="/woven.png" width="256" height="256"/></svg>'`;
+      },
       transformIndexHtml(html) {
         return html.replace("<title>Toonflow</title>", `<title>${woven.name}</title>\n    <link id="siteIcon" rel="icon" href="/woven.png" />`);
       },

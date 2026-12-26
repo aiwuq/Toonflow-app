@@ -1,3 +1,4 @@
+import { sfcOptionalEngines } from "./sfcOptionalEngines";
 import { cp, lstat, mkdir, readFile, readdir, realpath, rm, writeAtomic } from "@toonflow/file";
 import { createHash } from "node:crypto";
 import { fullSdkVersion } from "../package.json";
@@ -110,6 +111,7 @@ async function copyPluginSdk(outputDirectory: string) {
       naming: "index.js",
       target: "bun",
       packages: "bundle",
+      plugins: [sfcOptionalEngines],
       external: compilerExternals,
     });
     if (!result.success) throw new AggregateError(result.logs, `插件脚手架构建失败：${name}`);
@@ -122,6 +124,7 @@ async function copyPluginSdk(outputDirectory: string) {
     naming: "pluginBuild.js",
     target: "bun",
     packages: "bundle",
+    plugins: [sfcOptionalEngines],
     external: [...compilerExternals, "@toonflow/nodes-scaffold", "@toonflow/tools-scaffold"],
   });
   if (!result.success) throw new AggregateError(result.logs, "插件构建进程打包失败");

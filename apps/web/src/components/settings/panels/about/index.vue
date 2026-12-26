@@ -21,17 +21,18 @@
           </div>
         </div>
         <div class="updateActions">
-          <el-button v-if="isMobile && !wovenClient" tag="a" size="small" type="primary" plain :href="`${repositoryUrl}/releases/latest`" target="_blank" rel="noopener noreferrer">
+          <span v-if="updateSource === 'local'">请使用 Woven 安装包更新</span>
+          <el-button v-else-if="isMobile && !wovenClient" tag="a" size="small" type="primary" plain :href="`${repositoryUrl}/releases/latest`" target="_blank" rel="noopener noreferrer">
             前往 GitHub 更新
           </el-button>
           <template v-else>
-            <el-select :modelValue="updateSource" aria-label="更新源" size="small" :disabled="working || sourceSaving" @change="saveUpdateSource">
+            <el-select v-if="!wovenClient" :modelValue="updateSource" aria-label="更新源" size="small" :disabled="working || sourceSaving" @change="saveUpdateSource">
               <template #prefix>
                 <icon-brand-github v-if="!wovenClient && updateSource === 'github'" :size="14" aria-hidden="true" />
                 <icon-world v-else :size="14" aria-hidden="true" />
               </template>
-              <el-option :label="wovenClient ? '默认源' : '官方源'" value="official" />
-              <el-option :label="wovenClient ? '备用源' : 'GitHub'" value="github" />
+              <el-option label="官方源" value="official" />
+              <el-option label="GitHub" value="github" />
               <el-option v-if="customUpdateUrl" label="自定义源" value="custom" />
             </el-select>
             <el-badge isDot :hidden="!hasDesktopUpdate">
@@ -42,7 +43,7 @@
           </template>
         </div>
       </div>
-      <div v-if="isLocalDesktop" class="autoUpdateSetting">
+      <div v-if="isLocalDesktop && updateSource !== 'local'" class="autoUpdateSetting">
         <span>{{ autoUpdateLabel }}</span>
         <el-switch :modelValue="desktopAutoUpdate" size="small" :loading="autoUpdateSaving" :disabled="!actualPlatform.isLocalDesktop" :aria-label="autoUpdateLabel" @change="(value) => saveAutoUpdate(value === true)" />
       </div>
@@ -257,8 +258,7 @@ import {
 const messageMarkdown = defineAsyncComponent(() => import("@/components/messageMarkdown.vue"));
 const privacy = defineAsyncComponent(() => import("./privacy.vue"));
 const repositoryUrl = import.meta.env.wovenMac ? "" : "https://github.com/HBAI-Ltd/Toonflow-app";
-const autoUpdateLabel = computed(() => wovenClient.value && updateSource.value !== "custom"
-  ? translate("自动检查新版本") : translate("自动更新"));
+const autoUpdateLabel = computed(() => translate("自动更新"));
 // 仓库、交流群、赞助商都是 Toonflow 官方的；多租户站点有自己的名称与标识，不显示这些卡片。
 const communityUrl = import.meta.env.wovenMac ? "" : "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130";
 const clientBuild = ref<{ version: string; channel: string }>();
@@ -301,7 +301,6 @@ const resultMessage = computed(() => {
   if (working.value) return translate("正在下载并校验更新包，可以关闭此弹窗继续使用。");
   if (snapshot.value?.updateReady) return translate("点击“重启并更新”安装新版本，请先完成正在进行的任务。");
   if (!snapshot.value?.updateAvailable) return t`当前已是最新版本 v${currentVersion.value}`;
-  if (wovenClient.value && !snapshot.value.canUpdate) return t`检测到上游新版本 v${snapshot.value.latestVersion}，请等待 Woven 完成适配后再升级。`;
   if (snapshot.value.usesSystemInstaller) return translate("下载完成后，可通过系统安装器更新。");
   return snapshot.value.canUpdate ? translate("有新的版本可用，下载完成后可重启更新。") : translate("当前客户端不支持应用内更新，请下载安装包。");
 });

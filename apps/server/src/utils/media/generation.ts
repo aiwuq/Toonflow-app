@@ -1,3 +1,4 @@
+import { getRuntimePlatform } from "@/lib/platform";
 import { t, translateMessage } from "@/lib/i18n";
 import { mkdir, readFile, realpath, stat, unlink } from "@toonflow/file";
 import { join, relative } from "node:path";
@@ -179,8 +180,9 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
 
 async function prepareRequest<T>(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest,
   read: (cwd: string, reference: MediaReference, type: string, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal) {
-  // ACT: 仅向已适配引用映射的内置供应商传递，其他第三方适配器仍接收原有公共参数。
-  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId) ? request.referenceOrder : undefined;
+  // Woven 按画布顺序把引用表交给自定义适配器，原有分类数组的位置不变。
+  const referenceOrder = mediaType === "video" && (getRuntimePlatform().wovenClient || ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId))
+    ? request.referenceOrder : undefined;
   if (referenceOrder) {
     const media = { image: request.images, video: request.videos, audio: request.audios };
     for (const [index, reference] of referenceOrder.entries()) {
@@ -241,7 +243,7 @@ async function preparePriceRequest(directory: string | undefined, mediaType: "im
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
   try {
     const prepared = await prepareRequest(directory, mediaType, request, readPriceReference, combined);
-    if (prepared.type === "video") delete prepared.referenceOrder;
+    if (prepared.type === "video" && !getRuntimePlatform().wovenClient) delete prepared.referenceOrder;
     return prepared;
   }
   catch (error) {

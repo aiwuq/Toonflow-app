@@ -1,13 +1,15 @@
 import axios from "axios";
 import { computed, ref, shallowRef, watch } from "vue";
-import type { updateSnapshot } from "@toonflow/contracts/desktop";
+import { isWovenUpdateSource, type updateSnapshot } from "@toonflow/contracts/desktop";
 import { settings } from "@/stores/settings";
 import { actualPlatform } from "@/lib/platform";
 
-export const desktopAutoUpdate = computed(() => settings.value.desktopAutoUpdate !== false);
 export const desktopUpdateCustomUrl = computed(() => typeof settings.value.desktopUpdateCustomUrl === "string" ? settings.value.desktopUpdateCustomUrl : "");
-export const desktopUpdateSource = computed(() => settings.value.desktopUpdateSource === "custom" && desktopUpdateCustomUrl.value ? "custom"
+export const desktopUpdateSource = computed(() => import.meta.env.wovenMac
+  ? (settings.value.desktopUpdateSource === "custom" && isWovenUpdateSource(desktopUpdateCustomUrl.value) ? "custom" : "local")
+  : settings.value.desktopUpdateSource === "custom" && desktopUpdateCustomUrl.value ? "custom"
   : settings.value.desktopUpdateSource === "github" ? "github" : "official");
+export const desktopAutoUpdate = computed(() => desktopUpdateSource.value !== "local" && settings.value.desktopAutoUpdate !== false);
 export const desktopUpdateKey = computed(() => desktopUpdateSource.value === "custom" ? `custom:${desktopUpdateCustomUrl.value}` : desktopUpdateSource.value);
 export const desktopUpdateSnapshot = shallowRef<updateSnapshot | null>(null);
 export const desktopUpdateAction = ref<"read" | "check" | "download" | "apply" | null>(null);
@@ -89,6 +91,10 @@ export function stopDesktopUpdateObservation() {
 }
 
 export function registerDesktopAutoUpdate() {
+  if (desktopUpdateSource.value === "local") {
+    void runDesktopUpdate("read").catch(() => {});
+    return () => {};
+  }
   const intervalMs = 15 * 60 * 1000;
   const activityEvents = ["pointerdown", "keydown", "wheel"];
   let lastActivityAt = -Infinity;

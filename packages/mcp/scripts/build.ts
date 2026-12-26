@@ -8,6 +8,7 @@ const result = await Bun.build({
   outdir: output,
   target: "node",
   format: "esm",
+  define: { "process.env.WOVEN_MAC": JSON.stringify(process.env.WOVEN_MAC ?? ""), WOVEN_DESKTOP: JSON.stringify(process.env.WOVEN_MAC === "1") },
   external: ["express"],
   minify: true,
 });

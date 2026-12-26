@@ -5,7 +5,8 @@ import { file } from "@toonflow/file/bun";
 import type { Request } from "express";
 import conf from "@/utils/conf";
 import { isEnabled } from "@/utils/multiTenant/mode";
-import { updateBaseUrls, type DesktopRuntime, type desktopUpdateAttempt, type updateSnapshot } from "@/types/desktop";
+import { getRuntimePlatform } from "@/lib/platform";
+import { isWovenUpdateSource, updateBaseUrls, type DesktopRuntime, type desktopUpdateAttempt, type updateSnapshot } from "@/types/desktop";
 import { msg, translateError, translateMessage } from "@/lib/i18n";
 import { messageError } from "@toonflow/i18n/errors";
 
@@ -60,7 +61,7 @@ function getInstallFailure(local: Awaited<ReturnType<DesktopRuntime["updater"]["
     currentVersion: local.version,
     currentHash: local.hash,
     message: translateMessage(message),
-    downloadUrl: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest",
+    downloadUrl: process.env.WOVEN_MAC === "1" || getRuntimePlatform().wovenClient ? "" : "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest",
   };
 }
 
@@ -83,8 +84,11 @@ export function isValidUpdateUrl(value: unknown): value is string {
 }
 
 function getUpdateBaseUrl(): string {
-  if (isEnabled()) return updateBaseUrls.official;
+  const woven = getRuntimePlatform().wovenClient;
+  if (isEnabled()) return woven ? "" : updateBaseUrls.official;
   const settings = conf.get("settings", {});
+  if (woven) return settings.desktopUpdateSource === "custom" && isWovenUpdateSource(settings.desktopUpdateCustomUrl)
+    ? settings.desktopUpdateCustomUrl : "";
   if (settings.desktopUpdateSource === "github") return updateBaseUrls.github;
   if (settings.desktopUpdateSource === "custom" && isValidUpdateUrl(settings.desktopUpdateCustomUrl)) return settings.desktopUpdateCustomUrl;
   return updateBaseUrls.official;
@@ -197,7 +201,7 @@ export async function getDesktopUpdate(req: Request): Promise<updateSnapshot> {
     updateAvailable: !installFailure && validUpdate && (update?.updateAvailable ?? false),
     updateReady: !installFailure && validUpdate && (update?.updateReady ?? false),
     updating: state.downloadingUpdate || state.applyingUpdate,
-    canUpdate: !(validUpdate && update?.noticeOnly) && typeof updater.downloadUpdate === "function" && typeof updater.applyUpdate === "function",
+    canUpdate: !!updateBaseUrl && typeof updater.downloadUpdate === "function" && typeof updater.applyUpdate === "function",
     usesSystemInstaller: updater.usesSystemInstaller,
     updateProgress: state.downloadingUpdate && validUpdate ? update?.updateProgress ?? state.updateProgress : undefined,
   };
@@ -208,10 +212,11 @@ export async function checkDesktopUpdate(req: Request): Promise<void> {
   const state = getDesktopState(req);
   if (state.checkingUpdate || state.downloadingUpdate || state.applyingUpdate)
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
-  state.checkingUpdate = true;
-  state.updateError = "";
   const updateBaseUrl = getUpdateBaseUrl();
+  state.updateError = "";
   state.checkedBaseUrl = undefined;
+  if (!updateBaseUrl) return;
+  state.checkingUpdate = true;
   state.lastBaseUrl = updateBaseUrl;
   try {
     state.updateError = (await withUpdateSource(updater, updateBaseUrl, () => updater.checkForUpdate())).error || "";
@@ -234,12 +239,10 @@ export async function downloadDesktopUpdate(req: Request): Promise<void> {
   if (state.checkingUpdate || state.downloadingUpdate || state.applyingUpdate)
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
   const updateBaseUrl = getUpdateBaseUrl();
-  if (state.checkedBaseUrl !== updateBaseUrl)
+  if (!updateBaseUrl || state.checkedBaseUrl !== updateBaseUrl)
     throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   if (!updater.updateInfo()?.updateAvailable)
     throw Object.assign(new Error("请先检查并确认有可用更新。"), { status: 400 });
-  if (updater.updateInfo()?.noticeOnly)
-    throw Object.assign(new Error("当前更新源仅提供上游版本提醒。"), { status: 400 });
   state.downloadingUpdate = true;
   state.updateError = "";
   state.updateProgress = { phase: "downloading", received: 0 };
@@ -281,7 +284,7 @@ export async function applyDesktopUpdate(req: Request): Promise<void> {
   if (state.checkingUpdate || state.downloadingUpdate || state.applyingUpdate)
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
   const updateBaseUrl = getUpdateBaseUrl();
-  if (state.checkedBaseUrl !== updateBaseUrl)
+  if (!updateBaseUrl || state.checkedBaseUrl !== updateBaseUrl)
     throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   if (!updater.updateInfo()?.updateReady)
     throw Object.assign(new Error("请先下载更新。"), { status: 400 });

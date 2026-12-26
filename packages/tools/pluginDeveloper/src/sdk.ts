@@ -11,7 +11,8 @@ const maxFileCount = 50000;
 const target = process.platform === "win32" ? "Windows" : process.platform === "darwin" ? "Macos" : process.platform === "linux" ? "Linux" : undefined;
 const architecture = process.arch === "x64" ? "X64" : process.arch === "arm64" ? "Arm64" : undefined;
 const archiveName = `sdk${target}${architecture}.tar.zst`;
-const releaseUrl = `https://github.com/HBAI-Ltd/Toonflow-app/releases/download/pluginDeveloper${version}/`;
+const releaseUrl = process.env.WOVEN_MAC === "1" ? "" : `https://github.com/HBAI-Ltd/Toonflow-app/releases/download/pluginDeveloper${version}/`;
+const localOnly = !releaseUrl || !!process.env.WOVEN_PLUGIN_SDK;
 const toolDirectory = dirname(fileURLToPath(import.meta.url));
 const resourcesDirectory = import.meta.url.endsWith(".ts") ? resolve(toolDirectory, "../build/cache")
   : join(toolDirectory, "pluginResources");
@@ -59,7 +60,18 @@ async function readStream(stream: ReadableStream<Uint8Array>, limit: number, sig
   } finally { await reader.cancel().catch(() => {}); }
 }
 
-async function download(file: string, limit: number, signal: AbortSignal) {
+async function readSdkFile(file: string, limit: number, signal: AbortSignal) {
+  if (localOnly) {
+    signal.throwIfAborted();
+    const root = process.env.WOVEN_PLUGIN_SDK;
+    if (!root) throw new Error("找不到 Woven 内置的插件开发 SDK，请检查安装包。");
+    const path = join(root, file);
+    const info = await lstat(path);
+    if (!info.isFile() || info.size > limit) throw new Error("内置 SDK 的文件类型或大小异常");
+    const bytes = await readFile(path);
+    if (bytes.byteLength > limit) throw new Error("内置 SDK 超过大小限制");
+    return bytes;
+  }
   const response = await fetch(new URL(file, releaseUrl), { signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]) });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
@@ -151,16 +163,16 @@ async function prepareSdk(signal: AbortSignal) {
   if (!target || !architecture) throw new Error("插件开发 SDK 仅支持 Windows、macOS、Linux 的 x64/arm64 平台");
   const markerPath = join(cacheDirectory, "current.json");
   const current = await readManifest(markerPath);
-  if (current && await isReady(join(cacheDirectory, current.sha256), current)) return join(cacheDirectory, current.sha256);
-  const manifest = manifestSchema.parse(JSON.parse((await download(archiveName.replace(".tar.zst", ".json"), 16384, signal)).toString("utf8")));
+  if (!localOnly && current && await isReady(join(cacheDirectory, current.sha256), current)) return join(cacheDirectory, current.sha256);
+  const manifest = manifestSchema.parse(JSON.parse((await readSdkFile(archiveName.replace(".tar.zst", ".json"), 16384, signal)).toString("utf8")));
   signal.throwIfAborted();
   const destination = join(cacheDirectory, manifest.sha256);
   if (await isReady(destination, manifest)) {
     await writeAtomic(markerPath, JSON.stringify(manifest));
     return destination;
   }
-  const compressed = await download(manifest.file, manifest.size, signal);
-  if (compressed.byteLength !== manifest.size || createHash("sha256").update(compressed).digest("hex") !== manifest.sha256) throw new Error("插件开发 SDK 下载大小或 SHA-256 校验失败");
+  const compressed = await readSdkFile(manifest.file, manifest.size, signal);
+  if (compressed.byteLength !== manifest.size || createHash("sha256").update(compressed).digest("hex") !== manifest.sha256) throw new Error("插件开发 SDK 大小或 SHA-256 校验失败");
   const tar = await readStream(new Blob([compressed]).stream().pipeThrough(new DecompressionStream("zstd")), maxUnpackedBytes, signal);
   const entries = archiveEntries(tar, manifest);
   const files = await new Bun.Archive(tar).files();

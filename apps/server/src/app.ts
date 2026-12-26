@@ -7,6 +7,7 @@ import type { Request, Response, NextFunction } from "express";
 import buildRoute from "@/core";
 import { error, errorFromCause } from "@/lib/responseFormat";
 import desktopRequest from "@/lib/desktop";
+import { mcpName } from "@/utils/mcp/name";
 import { getRuntimePlatform } from "@/lib/platform";
 import initializePlugins from "@/utils/plugins/initialize";
 import { languageRequest, setLocaleFallback, translateError, translateMessage } from "@/lib/i18n";
@@ -93,7 +94,14 @@ export async function createApp({
     await initializeExt(resolve(dataDirectory, "ext"), extRoot, pluginRevision);
   }
   // ACT: 技能和团队只补首次安装，保留用户修改。
-  if (dataDirectory && skillsRoot) await initializePlugins(resolve(dataDirectory, "skills"), skillsRoot);
+  if (dataDirectory && skillsRoot) {
+    const target = resolve(dataDirectory, "skills");
+    await initializePlugins(target, skillsRoot);
+    if (getRuntimePlatform().wovenClient) {
+      const { default: refreshWovenSkills } = await import("@/utils/plugins/refreshWovenSkills");
+      await refreshWovenSkills(target, skillsRoot);
+    }
+  }
   if (dataDirectory && agentsRoot) await initializePlugins(resolve(dataDirectory, "agents"), agentsRoot);
   await startPluginSync();
   const app = express();
@@ -169,7 +177,7 @@ export async function createApp({
     import("@/utils/mcp/control"),
     import("@/utils/mcp/resources"),
   ]);
-  app.use("/mcp", createMcpRouter({ getTools: getMcpTools, authorize: authorizeMcp, resources: skillResources,
+  app.use("/mcp", createMcpRouter({ name: mcpName(), getTools: getMcpTools, authorize: authorizeMcp, resources: skillResources,
     runInRequest: runInMcpRequest,
     translate: translateMessage,
     translateError,

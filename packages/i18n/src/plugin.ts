@@ -62,7 +62,19 @@ async function readCatalogDirectory(root: string, watch?: (path: string) => void
     if (!catalog || typeof catalog !== "object" || Array.isArray(catalog) || Object.values(catalog).some(value => typeof value !== "string")) {
       throw new Error(`插件多语言文件必须是“中文原文 → 译文”的字符串对象：${path}`);
     }
-    catalogs[locale] = catalog as Record<string, string>;
+    const entries = catalog as Record<string, string>;
+    if (process.env.WOVEN_MAC === "1") {
+      // 只校整内置词典。已去掉品牌的中文键与当前源码对齐，不处理用户输入。
+      for (const [id, text] of Object.entries(entries)) {
+        if (!id.includes("Toonflow")) continue;
+        const key = id.replace("更新 Toonflow 后", "更新应用后").replaceAll(" Toonflow ", "").replace(/^Toonflow /, "");
+        if (key !== id) {
+          delete entries[id];
+          entries[key] ??= text.replaceAll("Toonflow", "Woven");
+        }
+      }
+    }
+    catalogs[locale] = entries;
   }
   return catalogs;
 }

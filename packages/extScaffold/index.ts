@@ -47,10 +47,13 @@ export function createExtConfig(config: ExtMetadata, configUrl: string) {
           const packageInfo = JSON.parse(await readFile(packagePath, "utf8"));
           const version = typeof packageInfo.version === "string" ? packageInfo.version.trim() : "";
           if (!version) throw new Error(`扩展 package.json 缺少有效的 version：${config.id}`);
-          const readme = await readFile(readmePath, "utf8").catch((error: NodeJS.ErrnoException) => {
+          let readme = await readFile(readmePath, "utf8").catch((error: NodeJS.ErrnoException) => {
             if (error.code === "ENOENT") return "";
             throw error;
           });
+          if (process.env.WOVEN_MAC === "1" && config.id === "ext-image") {
+            readme = readme.split("扩展 ID 为 `ext-image`，包名为")[0]!.trimEnd();
+          }
           let css = "";
           for (const [name, asset] of Object.entries(bundle)) {
             if (name === fileName) continue;

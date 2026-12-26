@@ -47,7 +47,7 @@ export function getMcpError(error: unknown, server: McpServerConfig) {
   }).slice(0, 2000);
 }
 
-export async function connectMcpServer(server: McpServerConfig) {
+export async function connectMcpServer(server: McpServerConfig, name = "toonflow") {
   const transport = server.transport === "stdio"
     ? new StdioClientTransport({ command: server.command, args: server.args, env: server.env, cwd: server.cwd || undefined, stderr: "pipe" })
     : server.transport === "sse"
@@ -57,7 +57,7 @@ export async function connectMcpServer(server: McpServerConfig) {
   if (transport instanceof StdioClientTransport) {
     transport.stderr?.on("data", chunk => { stderr = `${stderr}${String(chunk)}`.slice(-2000); });
   }
-  const client = new Client({ name: "toonflow", version: "0.0.0" });
+  const client = new Client({ name, version: "0.0.0" });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const close = async () => {
     let closeTimer: ReturnType<typeof setTimeout> | undefined;

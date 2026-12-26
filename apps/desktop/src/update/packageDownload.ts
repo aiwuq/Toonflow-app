@@ -1,6 +1,6 @@
 import { createWriteStream, lstatSync, readFileSync } from "@toonflow/file";
 import { file } from "@toonflow/file/bun";
-import { updateBaseUrls, type updateSnapshot } from "@toonflow/server/desktop";
+import { isWovenUpdateSource, updateBaseUrls, type updateSnapshot } from "@toonflow/server/desktop";
 import { t } from "@toonflow/server/i18n";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -35,6 +35,7 @@ async function fetchAsset(baseUrl: string, name: string, signal: AbortSignal) {
   url.searchParams.set("transaction", randomUUID());
   for (let redirect = 0; redirect <= 5; redirect++) {
     requiresHttps ||= url.protocol === "https:";
+    if (process.env.WOVEN_MAC === "1" && !isWovenUpdateSource(url.origin + url.pathname)) throw new Error(t`更新地址无效`);
     if (url.username || url.password || (url.protocol !== "https:" &&
       (requiresHttps || url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))) {
       throw new Error(t`更新地址无效`);

@@ -139,6 +139,8 @@ trap 'exit 2' HUP INT TERM
       "--identifier", desktopConfig.app.identifier, "--version", version, "--install-location", "/Applications",
       "--compression", "latest", "--min-os-version", "14.0", component]);
   } else if (wovenMac) {
+    // tar 解包会再次套用构建机的 umask。安装后归 root 所有，普通用户须能遍历、读取和启动。
+    await run(["/bin/chmod", "-RP", "a+rX,go-w", applicationDir]);
     // 本机并存包放到单独的目录，安装器不能重定位到已有的同名应用。
     const installDir = process.env.WOVEN_SIDE_BY_SIDE === "1" ? "/Applications/Woven 画布版" : "/Applications";
     const plist = join(stagingDir, "components.plist");
@@ -158,7 +160,13 @@ trap 'exit 2' HUP INT TERM
   await run(["/usr/bin/productbuild", "--synthesize", "--package", component, distribution]);
   if (wovenMac) {
     const xml = await file(distribution).text();
-    writeAtomicSync(distribution, xml.replace(/<installer-gui-script\b[^>]*>/, `$&\n    <title>${woven.name}</title>`));
+    const cpu = process.arch === "arm64" ? "arm64" : "x86_64";
+    for (const executable of [bunPath, join(appPath, "Contents/MacOS/launcher")]) {
+      await run(["/usr/bin/lipo", executable, "-verify_arch", cpu]);
+    }
+    const scoped = xml.replace(/hostArchitectures="[^"]*"/, `hostArchitectures="${cpu}"`);
+    if (!scoped.includes(`hostArchitectures="${cpu}"`)) throw new Error("未能设置安装包的处理器架构");
+    writeAtomicSync(distribution, scoped.replace(/<installer-gui-script\b[^>]*>/, `$&\n    <title>${woven.name}</title>`));
   }
   // ACT: 直接使用系统 Installer 的继续、安装、完成向导，不再生成拖拽 DMG 或兼容脚本。
   const productArchive = join(stagingDir, "product.pkg");

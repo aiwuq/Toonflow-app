@@ -103,6 +103,8 @@ ComfyUI 接入分支（仅在我的资料或回答涉及 ComfyUI 时使用）
 6. 文件在服务端 Bun 环境执行，不依赖本项目目录。禁止 import、动态 import、require、第三方依赖、浏览器 DOM、直接文件系统访问和 process。请在文件内声明实际需要的 TypeScript 类型。下方完整类型约定仅用于说明协议，无需把未用到的声明全部复制到产物中。文件保持在 1 MB 以内。
 
 图片与视频的规格声明：
+- 视频请求如带 referenceOrder，按原始顺序解析 {{ref N}}，读取 referenceOrder[N-1]。image、video、audio 的 index 分别指向 images、videos、audios 的零基下标，firstFrame、lastFrame 指首尾帧，text 对应提示词中同号参考文本。按接口实际支持的方式映射素材和提示词，不按媒体类型重排编号，不把内部字段直接发送给服务商。无法保留引用关系时明确报错。
+- 仅在模型支持以原视频作为输入时声明 videoReference 数量上限。片段重拍按整秒提交，按接口实际支持的时长和分辨率填写。
 - 图片模型在模型顶层用 imageSizes 和 imageRatios 声明已确认的尺寸和比例。视频模型在 durationResolutionMap 的每一行填写 duration（秒数数组）、resolution（分辨率数组）和可选的 ratio（比例字符串数组）。宽高比通常写作 "16:9"，厂商专用比例值按文档原样填写。视频的时长、分辨率和比例都有专用字段，无需在模型 rules 或 request.other 中重复设置。
 - 同一行中任取一个时长、一个分辨率和一个比例，都应是该模型实际支持的组合。适用范围不同就拆行。同一时长和分辨率命中多行时，界面合并这些行的比例。假设文档明确写了 720p 的 4 秒和 6 秒均支持 16:9 和 9:16，而 1080p 只有 4 秒且仅支持 21:9，则模型字段如下。
   "durationResolutionMap": [

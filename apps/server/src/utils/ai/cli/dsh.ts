@@ -2,10 +2,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { rm, writeAtomic } from "@toonflow/file";
 import { t } from "@/lib/i18n";
+import { cliToolPrefix } from "@/utils/mcp/name";
 import type { CliAdapter } from "@/utils/ai/cli/adapters";
 
-// dsh 给 MCP 工具加“mcp__服务名__”前缀；通用层注册的 MCP 服务名是 toonflow。
-const toolPrefix = "mcp__toonflow__";
+// dsh 给 MCP 工具加“mcp__服务名__”前缀，必须与本次会话注册的服务一致。
 // ACT: 针对 dsh 0.2.x 的 acp 组合关闭自带工具与提示词贡献，让它只充当模型通道；dsh 调整内置条目时同步此表。
 const disabledEntries = [
   "tool-plugin-manager", "tool-working-directory", "tool-bash", "tool-pwsh", "tool-jobs", "tool-fs", "tool-fs-search", "tool-skill",
@@ -80,9 +80,12 @@ const dsh: CliAdapter = {
     return provider === defaultRoute && !model.includes("/") ? model : `${provider}/${model}`;
   },
   modelValue: id => JSON.stringify(route(id)),
-  toolName: name => toolPrefix + name,
+  toolName: name => cliToolPrefix() + name,
   // dsh 的 tool_call 没有结构化的工具名，标题就是工具名，MCP 工具带服务前缀。
-  toonflowTool: update => update.title?.startsWith(toolPrefix) ? update.title.slice(toolPrefix.length) : undefined,
+  toonflowTool(update) {
+    const toolPrefix = cliToolPrefix();
+    return update.title?.startsWith(toolPrefix) ? update.title.slice(toolPrefix.length) : undefined;
+  },
   // dsh 的错误行以“dsh:”开头，其余标准错误输出是普通日志，不当作退出原因。
   exitReason: stderr => stderr.split("\n").filter(line => line.startsWith("dsh:")).pop()?.trim(),
 };

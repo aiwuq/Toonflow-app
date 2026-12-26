@@ -1,7 +1,24 @@
-export const updateBaseUrls = {
+declare const WOVEN_DESKTOP: boolean;
+export const updateBaseUrls = typeof WOVEN_DESKTOP !== "undefined" && WOVEN_DESKTOP ? { official: "", github: "" } : {
   official: "https://api.toonflow.net/web/version/desktopUpdates",
   github: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest/download",
 };
+
+// 画布版不使用原发布渠道。自建源使用 HTTPS，本机联调允许回环地址。
+export function isWovenUpdateSource(value: unknown): value is string {
+  if (typeof value !== "string" || !value || value.length > 2048 || value.trim() !== value || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  if (url.username || url.password || url.search || url.hash) return false;
+  const host = url.hostname.replace(/\.+$/, "");
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(host))) return false;
+  if (/(^|\.)toonflow\.net$/i.test(host)) return false;
+  if (/(^|\.)(github\.com|githubusercontent\.com)$/i.test(host)) {
+    try {
+      if (/(^|\/)hbai-ltd(\/|$)/i.test(decodeURIComponent(url.pathname))) return false;
+    } catch { return false; }
+  }
+  return true;
+}
 
 export type PluginInstallType = "node" | "tool" | "skill" | "provider" | "agent" | "ext";
 export type PluginInstallRequest = { type: PluginInstallType; url: string; fileName: string };
@@ -59,7 +76,7 @@ export interface DesktopRuntime {
   updater: {
     usesSystemInstaller?: boolean;
     getLocalInfo(): Promise<{ version: string; channel: string; hash: string; baseUrl: string }>;
-    updateInfo(): { version?: string; hash?: string; error?: string; installError?: string; updateAvailable?: boolean; updateReady?: boolean; noticeOnly?: boolean; updateProgress?: updateSnapshot["updateProgress"] } | undefined;
+    updateInfo(): { version?: string; hash?: string; error?: string; installError?: string; updateAvailable?: boolean; updateReady?: boolean; updateProgress?: updateSnapshot["updateProgress"] } | undefined;
     checkForUpdate(): Promise<{ error?: string }>;
     onStatusChange?(callback: ((entry: { status: string; details?: { bytesDownloaded?: number; totalBytes?: number } }) => void) | null): void;
     downloadUpdate?(): Promise<void>;

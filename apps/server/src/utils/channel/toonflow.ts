@@ -197,6 +197,7 @@ export class Toonflow implements Channel {
   private async request<T>(params: {
     path: string; method: "GET" | "POST"; data?: unknown; token?: string; signal?: AbortSignal; timeout?: number; sensitiveValues?: string[]; cache?: "no-store";
   }): Promise<T> {
+    if (process.env.WOVEN_MAC === "1") throw Object.assign(new Error("当前版本未提供此功能"), { status: 404 });
     const timeout = AbortSignal.timeout(params.timeout ?? 20000);
     const signal = params.signal ? AbortSignal.any([params.signal, timeout]) : timeout;
     let response: Response | undefined;

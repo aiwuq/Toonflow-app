@@ -4,6 +4,7 @@ import { createAssistantMessageEventStream, type Api, type AssistantMessage, typ
 import { mkdir } from "@toonflow/file";
 import { t, translateMessage } from "@/lib/i18n";
 import { thinkingLevels, type ReasoningEfforts, type ThinkingLevel } from "@/lib/modelReasoning";
+import { mcpName } from "@/utils/mcp/name";
 import { getRuntimePlatform } from "@/lib/platform";
 import conf from "@/utils/conf";
 import { stopProcessTree } from "@/utils/media/provider";
@@ -186,7 +187,7 @@ function bridgeUrl(runId: string) {
       if (body.id === undefined) return new Response(null, { status: 202 });
       const reply = (result: unknown) => Response.json({ jsonrpc: "2.0", id: body.id, result });
       if (body.method === "initialize") {
-        return reply({ protocolVersion: body.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "toonflow", version: "1" } });
+        return reply({ protocolVersion: body.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: mcpName(), version: "1" } });
       }
       if (body.method === "ping") return reply({});
       if (body.method === "tools/list") {
@@ -413,7 +414,7 @@ export function streamCli(model: Model<Api>, context: Context, options?: SimpleS
       const open = (target: CliProcess) => target.request<{ sessionId: string; configOptions?: ConfigOption[] }>("session/new", {
         ...target.session,
         cwd: target.workspace,
-        mcpServers: tools.length ? [{ type: "http", name: "toonflow", url: bridgeUrl(runId), headers: [{ name: "Authorization", value: `Bearer ${token}` }] }] : [],
+        mcpServers: tools.length ? [{ type: "http", name: mcpName(), url: bridgeUrl(runId), headers: [{ name: "Authorization", value: `Bearer ${token}` }] }] : [],
       });
       // ACT: CLI 进程偶尔会进入“创建带工具的会话必定失败”的状态，重启后恢复；这里重启并重试一次，仍失败则如实上报。
       // 只有本请求独占进程时才重启，否则（如并行的子 Agent）直接上报，避免确定性错误反复冷启动并打断其他请求。

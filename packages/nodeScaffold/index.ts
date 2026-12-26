@@ -23,12 +23,13 @@ export interface NodeConfig {
 
 export function createNodeConfig(config: NodeConfig, configUrl: string, options: { outDir?: string; syncToData?: boolean } = {}) {
   const { name: nodeName } = config;
+  const wovenBuiltin = process.env.WOVEN_MAC === "1" && config.author.trim() === "Toonflow" && config.github.trim() === "https://github.com/HBAI-Ltd/Toonflow-app";
   const metadata = {
     localModels: localModelDefinitionsSchema.optional().parse(config.localModels),
     projectKind: z.string().max(96).regex(/^[a-z][a-zA-Z0-9]*$/).optional().parse(config.projectKind),
     displayName: config.displayName.trim(),
-    author: config.author.trim(),
-    github: config.github.trim(),
+    author: wovenBuiltin ? "" : config.author.trim(),
+    github: wovenBuiltin ? "" : config.github.trim(),
     configRules: z.array(z.record(z.string(), z.json())).max(100).parse(config.configRules ?? []),
   };
   if (!metadata.displayName) throw new Error("插件显示名不能为空");
@@ -77,10 +78,14 @@ export function createNodeConfig(config: NodeConfig, configUrl: string, options:
           if (!version) throw new Error(`节点 package.json 缺少有效的 version：${nodeName}`);
           const readmePath = resolve(root, "readme.md");
           this.addWatchFile(readmePath);
-          const readme = await readFile(readmePath, "utf8").catch((error: NodeJS.ErrnoException) => {
+          let readme = await readFile(readmePath, "utf8").catch((error: NodeJS.ErrnoException) => {
             if (error.code === "ENOENT") return "";
             throw error;
           });
+          if (wovenBuiltin && nodeName === "frameAnalysisNode") {
+            readme = readme.split("## 安装与构建")[0]!.trimEnd() +
+              "\n\n## 使用要求\n\n请启用对应的图片、视频或音频节点。FFmpeg 需支持 rawvideo、segment、libx264、AAC 和 libmp3lame。无需 Python 或独立服务。\n";
+          }
           let serverTool: string | undefined;
           let localModels = metadata.localModels;
           if (config.serverTool !== undefined) {

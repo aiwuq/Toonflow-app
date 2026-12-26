@@ -7,6 +7,7 @@ import { z } from "zod";
 import nodeGuide from "@toonflow/nodes-scaffold/readme.md" with { type: "text" };
 import toolGuide from "@toonflow/tools-scaffold/readme.md" with { type: "text" };
 import instructions from "../readme.md" with { type: "text" };
+import { localOnly } from "pluginDeveloper:bundledSdk";
 import { pluginDevelopmentSchema, pluginManifestSchema, type PluginManifest, type PluginUploadDraft, type PluginDevelopmentHost } from "./runtime";
 import { ensureSdk } from "./sdk";
 import { ensureBundledSdk } from "./bundledSdk";
@@ -30,11 +31,12 @@ export async function develop(directory: string, input: unknown, host: PluginDev
   const request = pluginDevelopmentSchema.parse(input);
   signal?.throwIfAborted();
   if (request.action === "guide") {
+    const guide = request.type === "node" ? nodeGuide : toolGuide;
     return {
       type: request.type,
-      instructions,
+      instructions: localOnly ? "在工作区编写插件。使用 build 编译，使用 install 安装。轻量编译器和完整 SDK 均随 Woven 提供，首次使用时在本机校验并解压。" : instructions,
       manifestExample: { type: request.type, name: request.type === "node" ? "customNode" : "customTool", displayName: "自定义插件", author: "", github: "", configRules: [] },
-      documentation: request.type === "node" ? nodeGuide : toolGuide,
+      documentation: localOnly ? guide.replaceAll("插件市场", "插件管理") : guide,
     };
   }
   const { path: project } = await resolveWorkspacePath(directory, request.path!);

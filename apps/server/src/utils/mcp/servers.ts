@@ -6,6 +6,7 @@ import conf from "@/utils/conf";
 import { validateServer, saveImportedMcpServers } from "./serverConfig";
 import { removeMcpBundle } from "@/utils/mcp/dxt";
 import { t, translateMessage } from "@/lib/i18n";
+import { mcpName } from "@/utils/mcp/name";
 import { getRuntimePlatform } from "@/lib/platform";
 
 export { mcpServerSchema, saveImportedMcpServers };
@@ -118,7 +119,7 @@ export async function testMcpServer(input: McpServerConfig) {
   const server = validateServer(input);
   let connection: Connection | undefined;
   try {
-    connection = await connectMcpServer(server);
+    connection = await connectMcpServer(server, mcpName());
     const tools = await readTools(connection);
     return {
       serverName: connection.client.getServerVersion()?.name,
@@ -142,7 +143,7 @@ async function getConnection(server: SavedMcpServer) {
     pending: Promise.resolve().then(async () => {
       if (existing) await (await existing.pending.catch(() => undefined))?.close().catch(() => {});
       if (connections.get(server.id) !== entry) throw new Error("MCP 配置已修改，请重新连接");
-      return connectMcpServer(server);
+      return connectMcpServer(server, mcpName());
     }).then(async connection => {
       if (connections.get(server.id) !== entry) {
         await connection.close();

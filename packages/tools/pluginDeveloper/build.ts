@@ -1,7 +1,7 @@
 import { createToolConfig } from "@toonflow/tools-scaffold";
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeAtomic } from "@toonflow/file";
 import { createHash } from "node:crypto";
-import { isBuiltin } from "node:module";
+import { sfcOptionalEngines } from "./scripts/sfcOptionalEngines";
 import { dirname, join, resolve } from "node:path";
 import { zipSync } from "fflate";
 import { browserModules } from "./scripts/browserModules";
@@ -9,8 +9,6 @@ import metadata from "./plugin.json";
 
 const root = import.meta.dir;
 const output = resolve(root, "../../../build/tools");
-const sfcManifest = Bun.resolveSync("@vue/compiler-sfc/package.json", dirname(Bun.resolveSync("vue/compiler-sfc", root)));
-const sfcDependencies = JSON.parse(await readFile(sfcManifest, "utf8")).dependencies;
 const worker = await Bun.build({
   entrypoints: [join(root, "src/portableBuild.ts")],
   target: "bun",
@@ -18,22 +16,7 @@ const worker = await Bun.build({
   packages: "bundle",
   external: ["typescript"],
   metafile: true,
-  plugins: [{
-    name: "sfcOptionalEngines",
-    setup(builder) {
-      builder.onResolve({ filter: /^[a-z@]/ }, args => {
-        if (!args.importer.replaceAll("\\", "/").endsWith("/@vue/compiler-sfc/dist/compiler-sfc.cjs.js")) return;
-        // Vue 同时支持 Pug 等可选模板引擎，工作区只接受内联 HTML 模板。
-        if (!isBuiltin(args.path) && args.path !== "typescript" && !Object.hasOwn(sfcDependencies, args.path)) {
-          return { path: "templateEngine", namespace: "unsupportedSfcEngine" };
-        }
-      });
-      builder.onLoad({ filter: /^templateEngine$/, namespace: "unsupportedSfcEngine" }, () => ({
-        contents: "module.exports = {};",
-        loader: "js",
-      }));
-    },
-  }],
+  plugins: [sfcOptionalEngines],
 });
 if (!worker.success || worker.outputs.length !== 1) throw new AggregateError(worker.logs, "内置编译器构建失败");
 const workerInputs = Object.keys(worker.metafile!.inputs).map(path => resolve(root, path));

@@ -89,11 +89,16 @@ export function msg(strings: TemplateStringsArray, ...values: unknown[]): Messag
   };
 }
 
+declare const WOVEN_DESKTOP: boolean;
+
 export function translate(message: string | MessageDescriptor, values?: Record<string, unknown>, language: Locale = activeLocale, dictionaries: Catalogs = catalogs): string {
   const id = typeof message === "string" ? message : message.id;
   const parameters = values ?? (typeof message === "string" ? undefined : message.values);
   const catalog = Object.hasOwn(dictionaries, language) ? dictionaries[language] : undefined;
-  const translated = catalog && Object.hasOwn(catalog, id) && typeof catalog[id] === "string" ? catalog[id] : id;
+  const template = catalog && Object.hasOwn(catalog, id) && typeof catalog[id] === "string" ? catalog[id] : id;
+  // 仅处理随发行包提供的消息，在代入文件名、用户文字和模型参数之前完成。
+  const translated = typeof WOVEN_DESKTOP !== "undefined" && WOVEN_DESKTOP && dictionaries === catalogs && Object.hasOwn(en, id)
+    ? template.replaceAll("Toonflow", "Woven").replaceAll("插件市场", "插件管理") : template;
   if (!parameters || !Object.keys(parameters).length) return translated;
   const format = (text: string) => {
     const cacheKey = `${language}\0${text}`;

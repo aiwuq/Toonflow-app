@@ -25,7 +25,7 @@ export type CliAdapter = {
   checkVersion(version: string): void;
   /**
    * 生成以 ACP 方式启动的参数与配置：指定模型、去掉自带身份提示词、关闭全部自带工具。directory 是此适配器独占的数据目录，key 区分模型。
-   * CLI 的工具开关是白名单时只放行 Toonflow 的 MCP 工具（服务名 toonflow），不要整体关闭：有的白名单连 MCP 工具一起管，全关后模型只能把调用写成文字。
+   * CLI 的工具开关是白名单时只放行 Toonflow 的 MCP 工具（服务名由当前宿主确定），不要整体关闭：有的白名单连 MCP 工具一起管，全关后模型只能把调用写成文字。
    */
   prepare(options: { directory: string; key: string; model: string }): Promise<CliLaunch>;
   /**
@@ -33,7 +33,7 @@ export type CliAdapter = {
    * 用白名单或会话参数只放行 Toonflow 工具、且不读取用户配置的 CLI 没有可核查的合成配置，可以留空；做不到关闭自带工具的 CLI 不接入。
    */
   audit(launch: CliLaunch, run: (args: string[]) => Promise<string>): Promise<void>;
-  /** 模型看到的 Toonflow 工具名，提示词和历史记录用同一写法。MCP 服务名固定为 toonflow。 */
+  /** 模型看到的 Toonflow 工具名，提示词和历史记录用同一写法。MCP 服务名与当前宿主一致。 */
   toolName(name: string): string;
   /**
    * session/update 中的 tool_call 若是 Toonflow 经 MCP 桥提供的工具，返回不带前缀的工具名，否则返回 undefined。

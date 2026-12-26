@@ -6,7 +6,8 @@ import { chmod, constants, isStoragePath, lstat, mkdir, open, readdir, unlink } 
 
 export type SitePackage = { version: string; sha256: string; source?: string; localDirectory?: string };
 
-const releases = "https://github.com/HBAI-Ltd/Toonflow-app/releases";
+// 画布版的桌面更新由系统安装器负责，不把独立站点的发布地址带进 Mac 客户端。
+const releases = process.env.WOVEN_MAC === "1" ? "" : "https://github.com/HBAI-Ltd/Toonflow-app/releases";
 const platform = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : process.platform;
 const suffix = `-site-${platform}-${process.arch}.tar.gz`;
 const versionPattern = /^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/;
@@ -20,6 +21,7 @@ function checksum(value: string) {
 }
 
 async function fetchAsset(path: string, limit: number, source?: string, stop?: AbortSignal) {
+  if (!releases) throw new Error("请使用本地安装包更新");
   const prefix = source === "ghFast" ? "https://ghfast.top/" : source === "ghProxyNet" ? "https://ghproxy.net/" : "";
   let url = new URL(prefix + releases + path);
   const hosts = [url.hostname, "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"];
@@ -100,6 +102,7 @@ export async function checkSitePackage(current: string, source?: string, localDi
     }
     return;
   }
+  if (!releases) return;
   const version = await latestVersion().catch(() => { throw new Error("无法获取最新正式版，请检查服务器与 GitHub 的连接"); });
   if (Bun.semver.order(version, current) <= 0) return;
   const path = `/download/v${version}/toonflow-${version}${suffix}.sha256`;

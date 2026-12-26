@@ -40,6 +40,7 @@ export async function createToolConfig(
     if (error.code === "ENOENT") return "";
     throw error;
   });
+  const wovenBuiltin = process.env.WOVEN_MAC === "1" && config.author.trim() === "Toonflow" && config.github.trim() === "https://github.com/HBAI-Ltd/Toonflow-app";
   const metadata = toolMetadataSchema.parse({
     ...toolConfig,
     version: version.trim(),
@@ -47,9 +48,12 @@ export async function createToolConfig(
     displayName: config.displayName.trim(),
     description: config.description.trim(),
     prompt: config.prompt?.trim() ?? "",
-    readme,
-    author: config.author.trim(),
-    github: config.github.trim(),
+    readme: !wovenBuiltin ? readme
+      : config.name === "browser" ? readme.split("## 开发")[0]!.trimEnd()
+      : config.name === "pluginDeveloper" ? "# 插件开发工具\n\n在当前工作区编写、编译和安装本地节点和工具。首次使用时会校验并解压内置 SDK，编译依赖无须另行下载。"
+      : readme,
+    author: wovenBuiltin ? "" : config.author.trim(),
+    github: wovenBuiltin ? "" : config.github.trim(),
   });
   const metadataJson = JSON.stringify(metadata).replaceAll("/", "\\u002f");
   const fileName = `${metadata.name}.tool.js`;
@@ -106,6 +110,7 @@ export async function createToolConfig(
     clientBanner = `/*! toonflowToolClient:${clientJson} */\n`;
   }
   const result = await Bun.build({
+    define: wovenBuiltin ? { "process.env.WOVEN_MAC": '"1"' } : undefined,
     plugins: [{
       name: "toolHost",
       setup(build) {

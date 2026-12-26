@@ -109,7 +109,10 @@ async function start() {
       ? resolve(homedir(), "Library/Application Support", woven.identifier, "data")
       : process.platform === "linux"
       ? resolve(Utils.paths.appData, "toonflow/data") : resolve(installDirectory, "data"));
-    if (wovenMac) process.env.TOONFLOW_DATA_DIR = dataDirectory;
+    if (wovenMac) {
+      process.env.TOONFLOW_DATA_DIR = dataDirectory;
+      process.env.WOVEN_PLUGIN_SDK = resolve(PATHS.VIEWS_FOLDER, "../pluginSdk");
+    }
     // ACT: 先显示原生动画，再加载服务，避免初始化期间没有反馈。
     // 与服务端共用本次启动快照，多租户启动只使用系统语言与默认动画。
     const startup = await readStartup(dataDirectory);
