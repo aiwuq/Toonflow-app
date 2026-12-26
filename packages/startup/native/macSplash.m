@@ -39,7 +39,10 @@ static void addWovenMark(CALayer *root, CGFloat scale, BOOL light) {
     card.shadowRadius = 14;
     [root addSublayer:card];
 
-    NSImage *icon = [NSBundle.mainBundle imageForResource:@"AppIcon"] ?: NSApp.applicationIconImage;
+    // 独立的 ICNS 按文件读取，避免 CoreUI 按名称查找资源目录。
+    NSURL *iconUrl = [NSBundle.mainBundle URLForResource:@"AppIcon" withExtension:@"icns"];
+    NSImage *icon = iconUrl ? [[NSImage alloc] initWithContentsOfURL:iconUrl] : nil;
+    if (!icon) icon = NSApp.applicationIconImage;
     CALayer *mark = [CALayer layer];
     mark.contents = (__bridge id)[icon CGImageForProposedRect:NULL context:nil hints:nil];
     mark.frame = CGRectMake(35, 16, 68, 68);
