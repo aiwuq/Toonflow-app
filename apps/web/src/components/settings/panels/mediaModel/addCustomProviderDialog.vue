@@ -10,8 +10,8 @@
     :closeOnClickModal="false"
     :closeOnPressEscape="!saving"
     :showClose="!saving">
-    <el-alert v-if="!provider" class="thirdPartyNotice" title="各平台独立计费：添加后使用该平台的 API Key，在该平台充值的余额用于该平台的模型；Toonflow 官方模型使用 Toonflow 账号余额。" type="info" :closable="false" showIcon />
-    <el-tabs v-if="!provider" v-model="mode" class="providerTabs">
+    <el-alert v-if="!provider" class="thirdPartyNotice" :title="wovenClient ? '请使用供应商提供的 API Key，费用由该供应商收取。' : '各平台独立计费：添加后使用该平台的 API Key，在该平台充值的余额用于该平台的模型；Toonflow 官方模型使用 Toonflow 账号余额。'" type="info" :closable="false" showIcon />
+    <el-tabs v-if="!provider && !wovenClient" v-model="mode" class="providerTabs">
       <el-tab-pane label="内置供应商" name="builtin" :disabled="navigationDisabled" />
       <el-tab-pane label="自定义供应商" name="custom" :disabled="navigationDisabled" />
     </el-tabs>
@@ -95,7 +95,7 @@
           </el-form>
           <section class="providerTips" aria-label="使用 AI 生成供应商">
             <h4>{{ provider ? '使用 AI 修改供应商' : '还没有供应商文件？' }}</h4>
-            <p>{{ provider ? '将当前代码交给 AI，说明需要修改的功能，生成后可继续编辑并保存。' : '让 AI 读取接口文档并生成代码，遇到登录可手动操作。' }}</p>
+            <p>{{ provider ? '将当前代码交给 AI，说明需要修改的功能，生成后可继续编辑并保存。' : '让 AI 读取供应商的接口文档并生成代码。' }}</p>
             <div class="assistantActions">
               <el-button type="primary" :icon="IconSparkles" :loading="openingAgent" :disabled="!modelChoices.length || sourceDisabled" @click="openAgent">{{ provider ? 'AI 修改供应商' : 'AI 生成供应商' }}</el-button>
               <el-button :icon="IconCopy" :disabled="loadingSource || (!!provider && !revision)" @click="copyPrompt">复制提示词给其他 AI</el-button>
@@ -120,7 +120,7 @@
 
 <script setup lang="ts">
 import { translate } from "@toonflow/i18n/vue";
-import { clientText } from "@/stores/multiTenant";
+import { clientText, wovenClient } from "@/stores/multiTenant";
 import axios from "axios";
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, useId, watch, type Component, type ComponentPublicInstance } from "vue";
 import formCreate, { readValidatedForm, type Api, type Options } from "@toonflow/forms";
@@ -141,7 +141,7 @@ import "@toonflow/provider-web/providerDialog.scss";
 
 const { provider } = defineProps<{ provider?: MediaProvider }>();
 const visible = defineModel<boolean>({ default: false });
-const mode = ref<"builtin" | "custom">("builtin");
+const mode = ref<"builtin" | "custom">(wovenClient.value ? "custom" : "builtin");
 const emit = defineEmits<{ added: [provider: MediaProvider]; saved: [provider: MediaProvider] }>();
 const { vendors, selectedProvider, activeProvider, source: builtinSource, listLoading, sourceLoading: builtinSourceLoading,
   listError, sourceError, listRefresh, sourceRefresh } = useBuiltinProviders<MediaProvider>("media", () => visible.value && !provider && mode.value === "builtin");
@@ -204,7 +204,7 @@ watch(visible, value => {
   agentOpening = undefined;
   openingAgent.value = false;
   if (!value) { agentVisible.value = false; return; }
-  mode.value = provider ? "custom" : "builtin";
+  mode.value = wovenClient.value || provider ? "custom" : "builtin";
   activeTab.value = provider ? "code" : "file";
   promptExpanded.value = false;
   formApi.value = undefined;

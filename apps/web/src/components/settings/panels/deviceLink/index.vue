@@ -92,7 +92,7 @@
               <p class="description">{{ clientText("无法连接时可尝试其他地址，并检查电脑防火墙是否允许 Toonflow 联网。") }}</p>
             </el-form-item>
             <el-form-item v-if="addressMode === 'public'" label="公网 HTTPS 地址">
-              <el-input v-model="form.publicUrl" placeholder="https://toonflow.example.com" aria-label="公网 HTTPS 地址" />
+              <el-input v-model="form.publicUrl" placeholder="https://canvas.example.com" aria-label="公网 HTTPS 地址" />
               <p class="description">请将这个 HTTPS 地址转发到下方互联端口，保留请求路径。保存后生效。</p>
             </el-form-item>
             <el-form-item label="互联端口">

@@ -1,10 +1,10 @@
 <template>
   <div class="multiTenantPage">
     <component :is="adminShell" v-if="adminShell" :modules="installedAdminModules" :request="http" :logoUrl="brandLogo" :siteName="site.name" :customLogo="customLogo" :creationUrl="creationUrl" :accountName="currentUser?.userName" :loggedOutSinceLoad="loggedOutSinceLoad" @authenticated="reload" @loggedOut="reload" @changePassword="passwordVisible = true" @siteChanged="applySite">
-      <template #sidebarSupport="{ compact }">
+      <template v-if="businessContact" #sidebarSupport="{ compact }">
         <businessContact sidebar :compact="compact" />
       </template>
-      <template #setupSupport>
+      <template v-if="businessContact" #setupSupport>
         <businessContact support />
       </template>
     </component>
@@ -14,12 +14,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, provide, ref } from "vue";
+import { computed, defineAsyncComponent, provide, ref } from "vue";
 import { driverUiKey, readmeRendererKey } from "@toonflow/multi-tenant-scaffold/admin/types";
 import messageMarkdown from "@/components/messageMarkdown.vue";
 import driverCards from "@/components/drivers/driverCards.vue";
 import installDriverDialog from "@/components/drivers/installDriverDialog.vue";
-import businessContact from "@/components/settings/panels/multiTenant/businessContact.vue";
 import http, { loggedOutSinceLoad } from "@/lib/http";
 import { applySite, brandLogo, currentUser, customLogo, site } from "@/stores/multiTenant";
 import { tenantWeb } from "./modules";
@@ -27,6 +26,8 @@ import { installedAdminModules } from "./router";
 import { panelKey } from "@toonflow/multi-tenant-scaffold/admin/sharedPanel";
 import { adminPanels } from "./adminPanels";
 import moduleUnavailable from "./moduleUnavailable.vue";
+
+const businessContact = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("@/components/settings/panels/multiTenant/businessContact.vue"));
 
 const adminShell = computed(() => tenantWeb("adminShell")?.shell);
 const passwordDialog = computed(() => tenantWeb("adminShell")?.password);

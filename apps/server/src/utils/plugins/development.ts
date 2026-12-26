@@ -1,5 +1,6 @@
 import { lstat } from "@toonflow/file";
 import { resolve } from "node:path";
+import { getRuntimePlatform } from "@/lib/platform";
 import { pluginDevelopmentSchema, type PluginDevelopmentHandler, type PluginDevelopmentHost } from "@/lib/pluginDevelopment";
 import { lockWorkspaceFiles, resolveWorkspacePath } from "@/utils/workspace/files";
 import { parsePluginVersion } from "./install";
@@ -7,7 +8,8 @@ import { loadTool, toolsDirectory } from "./tools";
 
 export async function runPluginDevelopment(directory: string, input: unknown, signal: AbortSignal, install?: Pick<PluginDevelopmentHost, "installNode" | "installTool">) {
   const request = pluginDevelopmentSchema.parse(input);
-  if (!install && request.action !== "guide" && request.action !== "build") throw Object.assign(new Error("请先打开 Toonflow 桌面或网页"), { status: 403 });
+  if (getRuntimePlatform().wovenClient && request.action === "upload") throw Object.assign(new Error("本版本仅支持本地插件管理"), { status: 404 });
+  if (!install && request.action !== "guide" && request.action !== "build") throw Object.assign(new Error("请先打开桌面应用或网页"), { status: 403 });
   signal.throwIfAborted();
   const disabled = await lstat(resolve(toolsDirectory, "pluginDeveloper.disabled")).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error;
@@ -19,7 +21,7 @@ export async function runPluginDevelopment(directory: string, input: unknown, si
   });
   if (typeof module.developPlugin !== "function") throw Object.assign(new Error("工具文件无效"), { status: 400 });
   signal.throwIfAborted();
-  const denyInstall = () => { throw Object.assign(new Error("请先打开 Toonflow 桌面或网页"), { status: 403 }); };
+  const denyInstall = () => { throw Object.assign(new Error("请先打开桌面应用或网页"), { status: 403 }); };
   const develop = module.developPlugin as PluginDevelopmentHandler;
   return develop(directory, request, {
     resolveWorkspacePath, lockWorkspaceFiles, parsePluginVersion,

@@ -15,7 +15,7 @@
       </section>
       <section v-else-if="!deviceConnectionSupported" class="connectionInfo" aria-label="设备互联说明">
         <icon-device-desktop :size="40" aria-hidden="true" />
-        <p class="description">请使用 Toonflow 桌面端或 Android 客户端连接其他设备。<br />本机共享可在“设置 → 设备互联”中管理。</p>
+        <p class="description">请使用桌面端或 Android 客户端连接其他设备。<br />本机共享可在“设置 → 设备互联”中管理。</p>
       </section>
       <section v-else-if="view === 'current'" class="connectionInfo" aria-label="当前连接">
         <icon-device-desktop :size="40" aria-hidden="true" />
@@ -150,11 +150,11 @@ function decodeImage(source: CanvasImageSource, width: number, height: number) {
 
 function recognize(qrCode: string) {
   try {
-    if (qrCode.length > 4096) throw new Error("请扫描 Toonflow 的设备互联二维码");
+    if (qrCode.length > 4096) throw new Error("请扫描另一台设备的互联二维码");
     const value = JSON.parse(qrCode);
     if (!value || value.type !== "toonflowMobile" || value.version !== 1 || typeof value.name !== "string" || !value.name.trim()
       || typeof value.url !== "string" || typeof value.code !== "string" || !/^[\w-]{32,256}$/.test(value.code)) {
-      throw new Error("请扫描 Toonflow 的设备互联二维码");
+      throw new Error("请扫描另一台设备的互联二维码");
     }
     const url = normalizeConnectionUrl(value.url);
     stopCamera();
@@ -163,7 +163,7 @@ function recognize(qrCode: string) {
     view.value = "confirm";
     return true;
   } catch (cause) {
-    error.value = cause instanceof SyntaxError ? "请扫描 Toonflow 的设备互联二维码" : errorMessage(cause);
+    error.value = cause instanceof SyntaxError ? "请扫描另一台设备的互联二维码" : errorMessage(cause);
     return false;
   }
 }

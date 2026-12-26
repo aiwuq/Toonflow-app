@@ -56,7 +56,7 @@ export default {
       // "build/agents": "agents",
       "build/nodes": "nodes",
       "build/ext": "ext",
-      "packages/skills": "skills",
+      [wovenMac ? "build/woven/skills" : "packages/skills"]: "skills",
       ...(startupTarget ? {
         [`${startupAssets}/startup.json`]: "startup/startup.json",
         "packages/startup/assets/license.txt": "startup/license.txt",

@@ -41,7 +41,7 @@
       </el-dropdown>
     </nav>
     <template #actions>
-      <el-popover v-if="!publicWeb" trigger="click" placement="bottom-end" title="微信扫码加群或洽谈商务合作" :width="236">
+      <el-popover v-if="!publicWeb && !wovenClient" trigger="click" placement="bottom-end" title="微信扫码加群或洽谈商务合作" :width="236">
         <template #reference>
           <button type="button" class="actionButton">加入交流群</button>
         </template>
@@ -80,7 +80,7 @@ import { ElMessage, type DropdownInstance } from "element-plus";
 import { QRCode } from "tdesign-vue-next";
 import { IconDots, IconFolder, IconFolderShare, IconHome, IconKeyboard, IconSettings, IconX } from "@tabler/icons-vue";
 import titleBar from "@toonflow/title-bar/titleBar";
-import { brandLogo, brandName, customLogo, publicWeb } from "@/stores/multiTenant";
+import { brandLogo, brandName, customLogo, publicWeb, wovenClient } from "@/stores/multiTenant";
 import { hasDesktopUpdate } from "@/stores/desktopUpdate";
 import { settingsOpener } from "@/stores/settings";
 import shortcutGuide from "@/components/shortcutGuide.vue";
@@ -92,7 +92,7 @@ import useWorkspaceFiles from "@/lib/workspaceFiles";
 defineProps<{ platform: "windows" | "mac" | "browser" }>();
 
 // 交流群是 Toonflow 官方的；多租户站点有自己的名称与标识，标题栏不显示这个入口。
-const communityUrl = "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130";
+const communityUrl = import.meta.env.wovenMac ? "" : "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130";
 const workspaceStore = useWorkspaceStore();
 const route = useRoute();
 const router = useRouter();

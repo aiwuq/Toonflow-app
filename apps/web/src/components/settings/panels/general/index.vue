@@ -63,7 +63,8 @@
       <div class="settingHeader">
         <div class="settingInfo">
           <h3 id="collabNameTitle">协作显示名称</h3>
-          <p class="description">多人协作时显示在光标旁的名称。留空时使用 Toonflow 账号名称，未登录时使用电脑名称。</p>
+          <p v-if="wovenClient" class="description">多人协作时显示在光标旁的名称。留空时使用电脑名称。</p>
+          <p v-else class="description">多人协作时显示在光标旁的名称。留空时使用 Toonflow 账号名称，未登录时使用电脑名称。</p>
         </div>
         <el-input
           :modelValue="collabNameDraft ?? generalSettings.collabName"
@@ -135,7 +136,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
 import type { SiteDefaults } from "@toonflow/multi-tenant-scaffold/admin/types";
 import { defaultUiSettings, memberDefaults } from "@/stores/settings";
-import { publicWeb } from "@/stores/multiTenant";
+import { publicWeb, wovenClient } from "@/stores/multiTenant";
 import { getNotificationPermission, requestNotificationPermission } from "@/lib/notification";
 import { actualPlatform } from "@/lib/platform";
 import ui from "./ui.vue";

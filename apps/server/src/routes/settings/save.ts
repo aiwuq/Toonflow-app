@@ -5,6 +5,7 @@ import { validateFields } from "@/lib/middleware";
 import { success } from "@/lib/responseFormat";
 import { maxSystemPromptLength } from "@/agent/runtime/prompt";
 import { t } from "@/lib/i18n";
+import { getRuntimePlatform } from "@/lib/platform";
 import { accountProviderSchema, localProviderSchema } from "@/utils/ai";
 import { nodeToolPermissionsSchema } from "@toonflow/tool-canvas/runtime";
 
@@ -17,7 +18,7 @@ const standaloneFields = validateFields({ expectedRevision: revision.optional(),
   agentSystemPrompt: z.string().max(maxSystemPromptLength, { error: () => t`系统提示词不能超过 ${maxSystemPromptLength} 个字符` }).optional(),
   agentNodeTools: nodeToolPermissionsSchema.optional(),
   customProviders: z.array(localProviderSchema.and(z.object({
-    id: z.string().min(1).refine(value => value.toLowerCase() !== "toonflow", "toonflow 为账号供应商保留 ID"), label: z.string(),
+    id: z.string().min(1).refine(value => value.toLowerCase() !== "toonflow", "该供应商 ID 已保留，请使用其他 ID"), label: z.string(),
   }))).optional(),
   toonflowProvider: accountProviderSchema.nullable().optional(),
   disabledProviders: z.object({ text: z.array(z.string()).optional(), media: z.array(z.string()).optional() }).optional(),
@@ -52,7 +53,7 @@ export default router.put("/", (req, res, next) => (u.multiTenant.isEnabled() ? 
     }
     const previousAccount = previousSettings.toonflowAccount as { token?: unknown } | null | undefined;
     const nextAccount = settings.toonflowAccount as { token?: unknown } | null | undefined;
-    if (!nextAccount?.token || nextAccount.token !== previousAccount?.token) settings.toonflowProvider = null;
+    if (!getRuntimePlatform().wovenClient && (!nextAccount?.token || nextAccount.token !== previousAccount?.token)) settings.toonflowProvider = null;
     u.conf.set("settings", settings);
     res.set("X-Toonflow-Settings-Revision", String(u.settingsRevision(u.conf.get("settings", {}))));
     await u.mcpRuntime.reloadMcpRuntime();

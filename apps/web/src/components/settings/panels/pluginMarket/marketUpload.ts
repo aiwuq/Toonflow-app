@@ -7,6 +7,7 @@ import { toonflowAccountToken } from "@/stores/settings";
 import type { Plugin } from "./types";
 
 export function getPluginExistence(plugins: PluginIdentity[], token: string, signal: AbortSignal) {
+  if (import.meta.env.wovenMac) return Promise.resolve<PluginExistence[]>([]);
   return http<PluginExistence[]>({
     method: "POST", url: "/api/channel/plugin/getPluginExistence", data: { plugins },
     signal, headers: { Authorization: `Bearer ${token}` },
@@ -21,6 +22,7 @@ export function providePluginUpload() {
   watch(toonflowAccountToken, () => { pending.value = undefined; }, { flush: "sync" });
   let preparing = false;
   provide(openPluginUploadKey, async (load, signal) => {
+    if (import.meta.env.wovenMac) throw new Error(translate("本版本仅支持本地插件管理"));
     if (pending.value || preparing) return { status: "dialogBusy" };
     const token = toonflowAccountToken.value;
     if (!token) throw new Error(translate("请先在账号与余额中登录 Toonflow 账号"));

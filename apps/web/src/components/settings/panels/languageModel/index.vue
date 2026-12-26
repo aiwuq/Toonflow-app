@@ -1,7 +1,7 @@
 <template>
   <div class="providerList">
     <div class="itemList">
-      <toonflowProviderCard scope="text" :provider="customProviders.find(item => item.id.toLowerCase() === 'toonflow')" />
+      <toonflowProviderCard v-if="!wovenClient" scope="text" :provider="customProviders.find(item => item.id.toLowerCase() === 'toonflow')" />
       <el-card v-for="item in visibleProviders" :key="item.id" class="providerItem" shadow="never">
         <div class="providerHeader">
           <div v-if="item.icon" class="providerMark" aria-hidden="true">
@@ -42,13 +42,15 @@
 </template>
 
 <script setup lang="ts">
+import { wovenClient } from "@/stores/multiTenant";
 import { computed, defineAsyncComponent, ref, shallowRef, type Component } from "vue";
 import { ElMessage } from "element-plus";
 import { customProviders, saveSettings, type CustomProvider } from "@/stores/settings";
 import { IconPlus, IconPencil, IconTrash, IconArrowUp } from "@tabler/icons-vue";
 import { getBuiltinSource, useBuiltinUpgrades, type BuiltinLanguageProvider } from "@/lib/builtinProviders";
-import toonflowProviderCard from "../../toonflowProviderCard.vue";
 import providerSwitch from "../../providerSwitch.vue";
+
+const toonflowProviderCard = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("../../toonflowProviderCard.vue"));
 
 defineProps<{ visible?: boolean }>();
 const upgradeVersion = useBuiltinUpgrades("language");

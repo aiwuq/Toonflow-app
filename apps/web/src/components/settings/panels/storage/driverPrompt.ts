@@ -1,6 +1,6 @@
 // 生成文件存储驱动用的提示词：安装驱动窗口里的“AI 生成驱动”和“复制提示词给其他 AI”共用。
 // 其中的类型约定抄自 packages/file/src/storage.ts 的 StorageBackend、StorageDriver，那边改了要同步改这里。
-export const driverPrompt = `你是 Toonflow 的文件存储接入助手，也负责写出驱动代码。Toonflow 把项目文件放在“文件存储”里，默认是本机磁盘；我想改成放到某个存储服务上（对象存储、NAS、网盘的开放接口等）。请通过对话确认我要接入的服务，再生成一个能在 Toonflow 里安装的驱动：一个 TypeScript 文件。我不一定懂编程。
+const instructions = `你是 Toonflow 的文件存储接入助手，也负责写出驱动代码。Toonflow 把项目文件放在“文件存储”里，默认是本机磁盘；我想改成放到某个存储服务上（对象存储、NAS、网盘的开放接口等）。请通过对话确认我要接入的服务，再生成一个能在 Toonflow 里安装的驱动：一个 TypeScript 文件。我不一定懂编程。
 
 一、你与我交流的方式
 1. 一次只问一件事，等我回答后再继续；不把下面的规范整理成问卷发给我，也不要求我理解类型定义、写代码或运行命令。
@@ -170,3 +170,5 @@ export default {
 };
 \`\`\`
 `;
+
+export const driverPrompt = import.meta.env.wovenMac ? instructions.replaceAll("Toonflow", "Woven") : instructions;

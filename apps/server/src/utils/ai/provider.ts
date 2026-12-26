@@ -2,6 +2,7 @@ import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/pro
 import { getSupportedThinkingLevels, type KnownApi, type Model, type ThinkingLevelMap } from "@earendil-works/pi-ai";
 import { defaultThinkingLevels, thinkingLevels, type ThinkingLevel } from "@/lib/modelReasoning";
 import conf from "@/utils/conf";
+import { getRuntimePlatform } from "@/lib/platform";
 import { findModelContextLimits } from "@/utils/ai/modelContextLimits";
 import { cliAdapterIds, type CliAdapterId } from "@/utils/ai/cli/adapters";
 import { validateHeaderName, validateHeaderValue } from "node:http";
@@ -76,6 +77,7 @@ export const accountProviderSchema = providerSchema.extend({
 });
 
 export function getAccountToken() {
+  if (getRuntimePlatform().wovenClient) return "";
   const account = conf.get("settings", {}).toonflowAccount as { token?: unknown } | null | undefined;
   return typeof account?.token === "string" ? account.token.trim() : "";
 }
@@ -96,7 +98,7 @@ const balanceErrorPattern = /余额|额度|欠费|insufficient|quota|balance|cre
 
 // 各平台独立计费：官方模型余额不足时说明用的是 Toonflow 账号余额，以及在其他平台充值后该选哪里的模型。
 export function withOfficialBalanceHint(providerId: string, message: string) {
-  if (providerId.toLowerCase() !== "toonflow" || !balanceErrorPattern.test(message)) return message;
+  if (getRuntimePlatform().wovenClient || providerId.toLowerCase() !== "toonflow" || !balanceErrorPattern.test(message)) return message;
   return `${message}\n当前使用的是 Toonflow 官方模型，使用 Toonflow 账号余额，可在「设置 → 账号与余额」充值。各平台独立计费，如果已在其他平台充值，请在模型列表中选择该平台的模型。`;
 }
 

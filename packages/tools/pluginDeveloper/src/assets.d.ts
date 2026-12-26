@@ -4,6 +4,7 @@ declare module "*.md" {
 }
 
 declare module "pluginDeveloper:bundledSdk" {
+  export const localOnly: boolean;
   export const digest: string;
   export const data: string;
 }

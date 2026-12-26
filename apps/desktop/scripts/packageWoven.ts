@@ -1,5 +1,5 @@
 import { $ } from "bun";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "@toonflow/file";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "@toonflow/file";
 import { resolve } from "node:path";
 import { woven } from "../../../woven";
 
@@ -21,6 +21,18 @@ const native = resolve(assets, target);
 mkdirSync(native, { recursive: true });
 await $`/usr/bin/iconutil -c iconset ${icon} -o ${resolve(assets, "woven.iconset")}`;
 copyFileSync(icon, resolve(assets, "AppIcon.icns"));
+// 只改安装包内置的说明，保留署名、来源、文件协议和用户自己安装的技能。
+const skills = resolve(assets, "skills");
+rmSync(skills, { recursive: true, force: true });
+cpSync(resolve(root, "packages/skills"), skills, { recursive: true });
+for (const path of new Bun.Glob("**/*.md").scanSync({ cwd: skills, absolute: true })) {
+  const source = readFileSync(path, "utf8");
+  const text = source.replaceAll("Toonflow 模型", "自定义模型")
+    .replace(/ToonFlow (?:供应商)?最新(?:「全能图片」|全能图片)/g, "用户配置并确认的图片模型")
+    .replace(/ToonFlow (?:供应商)?最新 Seedance/g, "用户配置并确认的视频模型")
+    .replace(/Toonflow(?= )/g, woven.name);
+  if (text !== source) writeFileSync(path, text);
+}
 const startup = resolve(root, "packages/startup");
 copyFileSync(resolve(startup, "assets", target, "libthorvg.dylib"), resolve(native, "libthorvg.dylib"));
 // 保留原动画的明暗主题、光晕和就绪时序。图标、名称由 AppKit 按屏幕倍率绘制。

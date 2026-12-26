@@ -49,8 +49,8 @@
     </section>
 
     <section class="settingSection" aria-labelledby="mcpSkillTitle">
-      <h3 id="mcpSkillTitle">Toonflow Skill</h3>
-      <p class="description">教外部 Agent 组合使用 Toonflow 工具。将 SKILL.md 安装到对应 Coding 工具的技能目录。</p>
+      <h3 id="mcpSkillTitle">{{ brandName }} Skill</h3>
+      <p class="description">{{ clientText("教外部 Agent 组合使用 Toonflow 工具。将 SKILL.md 安装到对应 Coding 工具的技能目录。") }}</p>
       <div class="actions">
         <el-button :icon="IconFileText" :loading="skillAction === 'view'" :disabled="!!skillAction" @click="handleSkill('view')">查看 Skill</el-button>
         <el-button :icon="IconCopy" :loading="skillAction === 'copy'" :disabled="!!skillAction" @click="handleSkill('copy')">复制</el-button>
@@ -58,7 +58,7 @@
       </div>
     </section>
 
-    <el-dialog v-model="skillVisible" title="Toonflow Skill" width="min(760px, calc(100vw - 32px))" alignCenter appendToBody>
+    <el-dialog v-model="skillVisible" :title="`${brandName} Skill`" width="min(760px, calc(100vw - 32px))" alignCenter appendToBody>
       <div class="skillContent"><messageMarkdown :content="skillContent" /></div>
     </el-dialog>
     <el-dialog v-model="copyVisible" :title="`复制 ${copyTitle}`" width="min(680px, calc(100vw - 32px))" alignCenter appendToBody @opened="copyInput?.select()">
@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { clientText } from "@/stores/multiTenant";
+import { brandName, clientText, wovenClient } from "@/stores/multiTenant";
 import { translate } from "@toonflow/i18n/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import axios from "axios";
@@ -180,7 +180,7 @@ async function copyConfig(transport: "http" | "stdio") {
     headers: { Authorization: `Bearer ${mcpSettings.value.token}` },
   };
   if (!config) return;
-  await copyText(JSON.stringify({ mcpServers: { toonflow: config } }, null, 2), translate("MCP 配置"), transport === "http");
+  await copyText(JSON.stringify({ mcpServers: { [wovenClient.value ? "woven" : "toonflow"]: config } }, null, 2), translate("MCP 配置"), transport === "http");
 }
 
 async function copyText(content: string, title: string, hasCredential = false) {

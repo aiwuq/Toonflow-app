@@ -46,7 +46,7 @@ export function registerDesktopProtocol() {
       }));
       if (!response) return;
       const { data } = response;
-      if (data?.code !== 200) throw new Error(typeof data?.message === "string" && data.message.trim() ? data.message : "安装接口返回的响应无效，无法确认安装结果。请先检查插件列表，若未安装，请重启或更新 Toonflow 后重试。");
+      if (data?.code !== 200) throw new Error(typeof data?.message === "string" && data.message.trim() ? data.message : "安装接口返回的响应无效，无法确认安装结果。请先检查插件列表，若未安装，请重启或更新应用后重试。");
       if (typeof data.data?.name !== "string" || !data.data.name.trim()) throw new Error("安装接口未返回有效的插件名称，请先检查插件列表，确认插件是否已安装。");
       if (request.type === "provider") invalidateNodeModels("media");
       notifyPluginChange(request.type, data.data.name, "installed", data.data.revision);
@@ -64,7 +64,7 @@ export function registerDesktopProtocol() {
         } else if (!response) {
           message = clientText("无法连接 Toonflow 本机服务，请确认应用已正常运行后重试。");
         } else {
-          message = t`安装接口返回异常（HTTP ${response.status}），请重启或更新 Toonflow 后重试。`;
+          message = t`安装接口返回异常（HTTP ${response.status}），请重启或更新应用后重试。`;
         }
       }
       ElMessage({ type: "error", message: `${pluginTypeLabels[request.type]}“${request.fileName}”安装失败：${message}`, duration: 10000, showClose: true });

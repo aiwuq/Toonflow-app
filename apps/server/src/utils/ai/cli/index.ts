@@ -49,7 +49,7 @@ function fail(message: string, status = 400): never {
 
 // 出现 Toonflow 以外的工具调用时结束整个进程所用的错误；detail 是工具标题。
 function foreignTool(title: string) {
-  return Object.assign(new Error("CLI 调用了 Toonflow 以外的工具，已强制结束"), { detail: title });
+  return Object.assign(new Error("CLI 调用了应用以外的工具，已强制结束"), { detail: title });
 }
 
 // 带细节的错误按当前请求的语言组织文案；固定文案保持字典键，显示时再翻译。
@@ -59,7 +59,7 @@ function errorText(cause: unknown) {
   const detailed: Record<string, () => string> = {
     "CLI 进程已退出": () => t`CLI 进程已退出：${detail}`,
     "CLI 请求失败": () => t`CLI 请求失败：${detail}`,
-    "CLI 调用了 Toonflow 以外的工具，已强制结束": () => t`CLI 调用了 Toonflow 以外的工具 ${detail}，已强制结束`,
+    "CLI 调用了应用以外的工具，已强制结束": () => t`CLI 调用了应用以外的工具 ${detail}，已强制结束`,
     "CLI 未登录": () => {
       const adapter: CliAdapter = cliAdapters[detail as CliAdapterId];
       return adapter.loginHint ? t`请先登录 ${adapter.label}：${translateMessage(adapter.loginHint)}` : t`请先登录 ${adapter.label}`;
@@ -195,7 +195,7 @@ function bridgeUrl(runId: string) {
       if (body.method === "tools/call") {
         run.call(body.params?.name ?? "", body.params?.arguments ?? {});
         // 立即回占位结果，让 CLI 接着发出同一步里的其余调用；收齐后会话即被取消，真实结果在下一次请求里提供。
-        const handoffPrompt = "调用已交由 Toonflow 执行，结果稍后提供";
+        const handoffPrompt = "调用已交由应用执行，结果稍后提供";
         return reply({ content: [{ type: "text", text: handoffPrompt }] });
       }
       return Response.json({ jsonrpc: "2.0", id: body.id, error: { code: -32601, message: "Method not found" } });

@@ -6,7 +6,7 @@
         <h3>{{ wovenClient ? woven.name : "Toonflow" }}</h3>
         <div class="brandMeta">
           <span v-if="currentVersion">v{{ currentVersion }}</span>
-          <span v-if="wovenClient">构建 {{ woven.build }} · 基于 Toonflow</span>
+          <span v-if="wovenClient">构建 {{ woven.build }}</span>
           <el-tag v-if="clientBuild?.channel || snapshot?.channel" type="info" size="small" round>{{ clientBuild?.channel || snapshot?.channel }}</el-tag>
         </div>
       </div>
@@ -21,17 +21,17 @@
           </div>
         </div>
         <div class="updateActions">
-          <el-button v-if="isMobile" tag="a" size="small" type="primary" plain :href="`${repositoryUrl}/releases/latest`" target="_blank" rel="noopener noreferrer">
+          <el-button v-if="isMobile && !wovenClient" tag="a" size="small" type="primary" plain :href="`${repositoryUrl}/releases/latest`" target="_blank" rel="noopener noreferrer">
             前往 GitHub 更新
           </el-button>
           <template v-else>
             <el-select :modelValue="updateSource" aria-label="更新源" size="small" :disabled="working || sourceSaving" @change="saveUpdateSource">
               <template #prefix>
-                <icon-brand-github v-if="updateSource === 'github'" :size="14" aria-hidden="true" />
+                <icon-brand-github v-if="!wovenClient && updateSource === 'github'" :size="14" aria-hidden="true" />
                 <icon-world v-else :size="14" aria-hidden="true" />
               </template>
-              <el-option label="官方源" value="official" />
-              <el-option label="GitHub" value="github" />
+              <el-option :label="wovenClient ? '默认源' : '官方源'" value="official" />
+              <el-option :label="wovenClient ? '备用源' : 'GitHub'" value="github" />
               <el-option v-if="customUpdateUrl" label="自定义源" value="custom" />
             </el-select>
             <el-badge isDot :hidden="!hasDesktopUpdate">
@@ -53,27 +53,28 @@
       <div v-if="!isMobile && snapshot?.installFailure" class="installFailureNotice" role="alert">
         <strong>上次更新未成功</strong>
         <p>{{ snapshot.installFailure.message }}</p>
-        <p>请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。</p>
-        <el-button tag="a" type="primary" size="small" :href="snapshot.installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
-        <el-button tag="a" size="small" href="https://toonflow.net" target="_blank" rel="noopener noreferrer">前往官网</el-button>
+        <p v-if="wovenClient">请保存项目，退出 Woven 后使用完整的 Woven 安装包重新安装。</p>
+        <p v-else>请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。</p>
+        <el-button v-if="!wovenClient" tag="a" type="primary" size="small" :href="snapshot.installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
+        <el-button v-if="!wovenClient" tag="a" size="small" :href="upstreamLinks?.website" target="_blank" rel="noopener noreferrer">前往官网</el-button>
       </div>
     </el-card>
 
-    <el-card v-if="!publicWeb" class="infoCard repositoryCard" shadow="never">
+    <el-card v-if="!publicWeb && !wovenClient" class="infoCard repositoryCard" shadow="never">
       <a class="repositoryLink" :href="repositoryUrl" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库：HBAI-Ltd/Toonflow-app">
         <icon-brand-github class="repositoryIcon" :size="22" aria-hidden="true" />
         <div class="repositoryInfo">
-          <span class="repositoryTitle"><template v-if="wovenClient">Toonflow </template>GitHub 仓库</span>
+          <span class="repositoryTitle">GitHub 仓库</span>
         </div>
         <icon-external-link class="externalIcon" :size="16" aria-hidden="true" />
       </a>
     </el-card>
 
-    <el-card v-if="!publicWeb" class="infoCard" shadow="never">
+    <el-card v-if="!publicWeb && !wovenClient" class="infoCard" shadow="never">
       <div class="cardHeader">
         <div class="cardLabel">
           <icon-brand-wechat :size="20" aria-hidden="true" />
-          <span><template v-if="wovenClient">Toonflow </template>微信交流群</span>
+          <span>微信交流群</span>
         </div>
         <el-popover trigger="click" placement="top" title="微信扫码加群或洽谈商务合作" :width="236">
           <template #reference>
@@ -102,7 +103,7 @@
       </div>
     </el-card>
 
-    <section v-if="!publicWeb" class="sponsorPanel" aria-label="赞助商">
+    <section v-if="!publicWeb && !wovenClient" class="sponsorPanel" aria-label="赞助商">
       <h3 class="sponsorTitle">
         <icon-gift :size="20" aria-hidden="true" />
         赞助商
@@ -112,7 +113,7 @@
             <el-button class="sponsorContact" size="small" type="primary" link>成为赞助商</el-button>
           </template>
           <q-r-code
-            value="https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130"
+            :value="upstreamLinks?.contact ?? ''"
             :size="168"
             type="svg"
             color="#000000"
@@ -198,8 +199,8 @@
       </div>
       <template #footer>
         <el-button size="small" @click="resultVisible = false">关闭</el-button>
-        <el-button v-if="updateError && !snapshot?.installFailure && !updateInProgress" tag="a" size="small" :href="`${repositoryUrl}/releases/latest`" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
-        <el-button v-if="snapshot?.installFailure" tag="a" type="primary" size="small" :href="snapshot.installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
+        <el-button v-if="!wovenClient && updateError && !snapshot?.installFailure && !updateInProgress" tag="a" size="small" :href="`${repositoryUrl}/releases/latest`" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
+        <el-button v-if="!wovenClient && snapshot?.installFailure" tag="a" type="primary" size="small" :href="snapshot.installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
         <el-button v-else-if="snapshot?.updating && !working" size="small" type="primary" @click="runUpdate('read')">重新读取状态</el-button>
         <el-button
           v-else-if="snapshot?.canUpdate && snapshot.updateAvailable"
@@ -218,7 +219,7 @@
 import { translate, t } from "@toonflow/i18n/vue";
 
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from "vue";
-import { brandLogo, publicWeb, wovenClient } from "@/stores/multiTenant";
+import { brandLogo, publicWeb, wovenClient, upstreamLinks } from "@/stores/multiTenant";
 import { woven } from "../../../../../../../woven";
 import axios from "axios";
 import { ElMessage } from "element-plus";
@@ -255,11 +256,11 @@ import {
 
 const messageMarkdown = defineAsyncComponent(() => import("@/components/messageMarkdown.vue"));
 const privacy = defineAsyncComponent(() => import("./privacy.vue"));
-const repositoryUrl = "https://github.com/HBAI-Ltd/Toonflow-app";
+const repositoryUrl = import.meta.env.wovenMac ? "" : "https://github.com/HBAI-Ltd/Toonflow-app";
 const autoUpdateLabel = computed(() => wovenClient.value && updateSource.value !== "custom"
-  ? translate("自动检查 Toonflow 新版本") : translate("自动更新"));
+  ? translate("自动检查新版本") : translate("自动更新"));
 // 仓库、交流群、赞助商都是 Toonflow 官方的；多租户站点有自己的名称与标识，不显示这些卡片。
-const communityUrl = "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130";
+const communityUrl = import.meta.env.wovenMac ? "" : "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130";
 const clientBuild = ref<{ version: string; channel: string }>();
 const currentVersion = computed(() => actualPlatform.isDesktop && actualPlatform.isRemoteConnection
   ? clientBuild.value?.version || "" : snapshot.value?.version || import.meta.env.appVersion);
@@ -300,7 +301,7 @@ const resultMessage = computed(() => {
   if (working.value) return translate("正在下载并校验更新包，可以关闭此弹窗继续使用。");
   if (snapshot.value?.updateReady) return translate("点击“重启并更新”安装新版本，请先完成正在进行的任务。");
   if (!snapshot.value?.updateAvailable) return t`当前已是最新版本 v${currentVersion.value}`;
-  if (wovenClient.value && !snapshot.value.canUpdate) return t`Toonflow 已发布 v${snapshot.value.latestVersion}。请等待 Woven 同步后再升级。`;
+  if (wovenClient.value && !snapshot.value.canUpdate) return t`检测到上游新版本 v${snapshot.value.latestVersion}，请等待 Woven 完成适配后再升级。`;
   if (snapshot.value.usesSystemInstaller) return translate("下载完成后，可通过系统安装器更新。");
   return snapshot.value.canUpdate ? translate("有新的版本可用，下载完成后可重启更新。") : translate("当前客户端不支持应用内更新，请下载安装包。");
 });
@@ -308,7 +309,7 @@ const resultMessage = computed(() => {
 const sponsors = ref<Sponsor[]>([]);
 
 onMounted(async () => {
-  if (publicWeb.value) return;
+  if (import.meta.env.wovenMac || publicWeb.value) return;
   try {
     sponsors.value = await http<Sponsor[]>({ method: "GET", url: "/api/channel/community/getSponsorList", signal: controller.signal });
   } catch (error) {

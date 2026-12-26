@@ -8,10 +8,10 @@
           </button>
         </nav>
         <div v-if="!wovenClient" class="marketLinks">
-          <el-button v-if="!publicWeb" tag="a" href="https://api.toonflow.net/console/plugIn" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconExternalLink">
+          <el-button v-if="!publicWeb" tag="a" :href="upstreamLinks?.pluginConsole" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconExternalLink">
             网页版市场
           </el-button>
-          <el-button tag="a" href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconBook">
+          <el-button tag="a" :href="upstreamLinks?.pluginGuide" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconBook">
             开发者文档
           </el-button>
         </div>
@@ -116,7 +116,7 @@
                 <component :is="pluginTypes[plugin.type].icon" :size="18" aria-hidden="true" />
                 <span class="pluginTitle">{{ plugin.displayName }}</span>
                 <a
-                  v-if="plugin.github"
+                  v-if="visibleRepository(plugin.github)"
                   class="repoLink"
                   :href="plugin.github"
                   target="_blank"
@@ -150,8 +150,8 @@
             <p v-if="plugin.state === 2 && plugin.rejectReason" class="reviewReason"><span>审核意见</span>{{ plugin.rejectReason }}</p>
           </div>
           <el-text v-if="plugin.loadError" type="danger" size="small">{{ plugin.loadError }}</el-text>
-          <div v-if="plugin.author || plugin.version" class="pluginMeta">
-            <span v-if="plugin.author" class="pluginAuthor">{{ plugin.author }}</span>
+          <div v-if="visibleAuthor(plugin.author) || plugin.version" class="pluginMeta">
+            <span v-if="visibleAuthor(plugin.author)" class="pluginAuthor">{{ plugin.author }}</span>
             <span v-if="plugin.version" class="pluginVersion" type="info" size="small" effect="plain">v{{ plugin.version }}</span>
           </div>
           <div v-if="isMarketTab" class="pluginFooter" @click.stop>
@@ -348,7 +348,7 @@
             <el-tag :type="pluginTypes[selectedPlugin.type].tagType" size="small">{{ pluginTypes[selectedPlugin.type].label }}</el-tag>
             <span>{{ selectedPlugin.name }}</span>
             <span v-if="selectedPlugin.version">v{{ selectedPlugin.version }}</span>
-            <span v-if="selectedPlugin.author">{{ selectedPlugin.author }}</span>
+            <span v-if="visibleAuthor(selectedPlugin.author)">{{ selectedPlugin.author }}</span>
           </div>
           <div v-if="selectedPlugin.tags?.length" class="detailLabels" aria-label="插件标签">
             <el-tag
@@ -376,14 +376,13 @@ import { computed, defineAsyncComponent, markRaw, onMounted, onBeforeUnmount, re
 import { IconBox, IconBook, IconTool, IconFileText, IconExternalLink, IconSparkles2, IconUpload, IconCloudUpload, IconShare, IconStar, IconStarFilled, IconLink, IconSettings, IconCopy } from "@tabler/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { toonflowAccountToken } from "@/stores/settings";
-import { currentUser, publicWeb, wovenClient } from "@/stores/multiTenant";
+import { currentUser, publicWeb, wovenClient, upstreamLinks } from "@/stores/multiTenant";
 import http from "@/lib/http";
 import videoPlayer from "@/components/videoPlayer.vue";
 import type { Plugin as MarketPlugin } from "@toonflow/contracts/channel";
 import saveFile from "@/lib/saveFile";
 import { writeClipboardText } from "@/lib/clipboard";
 import pluginConfigDialog from "./pluginConfigDialog.vue";
-import uploadPluginDialog from "./uploadPluginDialog.vue";
 import { getPluginExistence } from "./marketUpload";
 import skillEditorDialog from "./skillEditorDialog.vue";
 import ffmpeg from "./ffmpeg.vue";
@@ -394,6 +393,8 @@ import agentConnectDialog from "./agentConnectDialog.vue";
 import a2aSettingsDialog from "./a2aSettingsDialog.vue";
 import type { Plugin, PluginType } from "./types";
 import { installPluginFile } from "../../installPluginFile";
+
+const uploadPluginDialog = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("./uploadPluginDialog.vue"));
 
 const { visible = true } = defineProps<{ visible?: boolean }>();
 // ACT: Agent 插件市场仍在测试，暂时关闭入口。
@@ -413,6 +414,14 @@ const tabs = {
   get localModels() { return translate("本地模型"); },
 } as const;
 const adminPlugins = computed(() => publicWeb.value && currentUser.value?.role === "admin");
+function visibleRepository(url?: string) {
+  return !!url && (!wovenClient.value || !/(?:github\.com\/HBAI-Ltd\/|toonflow\.net)/i.test(url));
+}
+
+function visibleAuthor(author?: string) {
+  return !!author && (!wovenClient.value || !/^(?:toonflow|hbai-ltd)$/i.test(author.trim()));
+}
+
 const marketAvailable = computed(() => !publicWeb.value && !wovenClient.value);
 const visibleTabs = computed(() => {
   if (wovenClient.value) return { installed: tabs.installed, mcp: tabs.mcp, ffmpeg: tabs.ffmpeg, localModels: tabs.localModels };
@@ -549,7 +558,7 @@ const visiblePlugins = computed(() => {
   return filteredInstalledPlugins.value.filter(
     (plugin) =>
       (selectedType.value === "all" || plugin.type === selectedType.value) &&
-      [plugin.name, plugin.displayName, plugin.author, plugin.description].some((value) =>
+      [plugin.name, plugin.displayName, visibleAuthor(plugin.author) ? plugin.author : "", plugin.description].some((value) =>
         value?.toLowerCase().includes(term)
       )
   );
@@ -629,6 +638,7 @@ watch([activeTab, accountToken], () => { marketPage.value = 1; });
 watch(
   () => [visible, activeTab.value, selectedTypes.value.discover, marketPage.value, appliedQuery.value, marketRefreshKey.value, accountToken.value],
   async (_value, _previous, onCleanup) => {
+    if (import.meta.env.wovenMac) return;
     marketLoading.value = false;
     marketError.value = "";
     marketPlugins.value = [];
@@ -767,7 +777,7 @@ function applySearch() {
 }
 
 function errorMessage(error: unknown, fallback: string) {
-  if (error instanceof Error && "status" in error && error.status === 401) return translate("账号登录已失效，请到账号与余额重新登录");
+  if (error instanceof Error && "status" in error && error.status === 401) return wovenClient.value ? translate("当前连接已失效，请重新连接") : translate("账号登录已失效，请到账号与余额重新登录");
   if (axios.isAxiosError(error)) return typeof error.response?.data?.message === "string" ? error.response.data.message : fallback;
   return error instanceof Error ? error.message : fallback;
 }
@@ -811,6 +821,7 @@ function installLabel(plugin: Plugin) {
 }
 
 async function toggleCollection(plugin: Plugin) {
+  if (import.meta.env.wovenMac) return;
   const token = accountToken.value;
   if (!visible || !isMarketTab.value || !token || plugin.id === undefined || plugin.state !== 1 || collectingPlugins.value.has(plugin.key) || deletingPlugins.value.has(plugin.key)) return;
   const controller = marketMutationController;
@@ -833,6 +844,7 @@ async function toggleCollection(plugin: Plugin) {
 }
 
 async function deletePlugin(plugin: Plugin) {
+  if (import.meta.env.wovenMac) return;
   const token = accountToken.value;
   if (!visible || !isMarketTab.value || selectedType.value !== "my" || !token || plugin.id === undefined
     || !marketPlugins.value.includes(plugin) || deletingPlugins.value.has(plugin.key)

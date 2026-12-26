@@ -101,9 +101,10 @@ import homeAccount from "./homeAccount.vue";
 import homePage from "./pages/home/index.vue";
 import projectsPage from "./pages/projects/index.vue";
 import projectCover from "./pages/projects/projectCover.vue";
-import explorePage from "./pages/explore/index.vue";
 import assetsPage from "./pages/assets/index.vue";
 import trumanMapPage from "./pages/trumanMap/index.vue";
+
+const explorePage = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("./pages/explore/index.vue"));
 
 // App 用 KeepAlive 按此名称保留首页，离开时不卸载，回首页不重新建。
 defineOptions({ name: "home" });
@@ -191,7 +192,7 @@ watch([creating, opening], ([creating, opening]) => {
   }
 }, { flush: "sync" });
 async function loadAdvertisements() {
-  if (wovenClient.value) return;
+  if (import.meta.env.wovenMac) return;
   // ACT: 默认读取后台配置；开发环境显式指定预览模式时才使用临时预览。
   const preview = router.currentRoute.value.query.advertisementPreview;
   if (import.meta.env.DEV && typeof preview === "string" && ["text", "image", "web", "carousel", "stack"].includes(preview)) {

@@ -1,7 +1,7 @@
 <template>
   <div class="providerList">
     <div class="itemList">
-      <toonflowProviderCard scope="media" :provider="providers.find(item => item.id === 'toonflow')">
+      <toonflowProviderCard v-if="!wovenClient" scope="media" :provider="providers.find(item => item.id === 'toonflow')">
         <template #actions><providerCostSettings providerId="toonflow" providerLabel="Toonflow" /></template>
       </toonflowProviderCard>
       <el-card v-for="item in visibleProviders" :key="item.fileName" class="providerItem" shadow="never">
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { wovenClient } from "@/stores/multiTenant";
 import { translate } from "@toonflow/i18n/vue";
 import axios from "axios";
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, shallowRef, type Component } from "vue";
@@ -59,9 +60,10 @@ import { saveSettings } from "@/stores/settings";
 import { invalidateNodeModels } from "@toonflow/nodes-scaffold/nodeAi";
 import { getBuiltinSource, useBuiltinUpgrades } from "@/lib/builtinProviders";
 import { withTerminalConfirm } from "@/lib/pluginInstallConfirmation";
-import toonflowProviderCard from "../../toonflowProviderCard.vue";
 import providerCostSettings from "./providerCostSettings.vue";
 import providerSwitch from "../../providerSwitch.vue";
+
+const toonflowProviderCard = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("../../toonflowProviderCard.vue"));
 
 defineProps<{ visible?: boolean }>();
 const upgradeVersion = useBuiltinUpgrades("media");

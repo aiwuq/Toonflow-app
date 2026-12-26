@@ -11,8 +11,8 @@
     :closeOnPressEscape="!saving && !builtinSaving"
     :showClose="!saving && !builtinSaving"
     @closed="resetForm">
-    <el-alert v-if="!provider" class="thirdPartyNotice" title="各平台独立计费：添加后使用该平台的 API Key，在该平台充值的余额用于该平台的模型；Toonflow 官方模型使用 Toonflow 账号余额。" type="info" :closable="false" showIcon />
-    <el-tabs v-if="!provider" v-model="addMode" class="providerTabs">
+    <el-alert v-if="!provider" class="thirdPartyNotice" :title="wovenClient ? '请使用供应商提供的 API Key，费用由该供应商收取。' : '各平台独立计费：添加后使用该平台的 API Key，在该平台充值的余额用于该平台的模型；Toonflow 官方模型使用 Toonflow 账号余额。'" type="info" :closable="false" showIcon />
+    <el-tabs v-if="!provider && !wovenClient" v-model="addMode" class="providerTabs">
       <el-tab-pane label="内置供应商" name="builtin" :disabled="busy" />
       <el-tab-pane label="自定义供应商" name="custom" :disabled="busy" />
     </el-tabs>
@@ -205,6 +205,7 @@
 import { computed, h, onBeforeUnmount, reactive, ref, shallowRef, watch, type ComponentPublicInstance } from "vue";
 import axios from "axios";
 import { t } from "@toonflow/i18n/vue";
+import { wovenClient } from "@/stores/multiTenant";
 import { ElCheckbox, type FormInstance, type FormRules, type Column } from "element-plus";
 import {
   IconPlus,
@@ -223,7 +224,7 @@ import "@toonflow/provider-web/providerDialog.scss";
 
 const props = defineProps<{ provider?: CustomProvider }>();
 const visible = defineModel<boolean>({ default: false });
-const addMode = ref<"builtin" | "custom">("builtin");
+const addMode = ref<"builtin" | "custom">(wovenClient.value ? "custom" : "builtin");
 const { vendors, selectedProvider, activeProvider, listLoading, sourceLoading, listError, sourceError, listRefresh, sourceRefresh } = useBuiltinProviders<BuiltinLanguageProvider>(
   "language", () => visible.value && !props.provider && addMode.value === "builtin",
 );
@@ -305,7 +306,7 @@ const rules: FormRules = {
 
 watch(visible, (value) => {
   if (value) {
-    addMode.value = props.provider ? "custom" : "builtin";
+    addMode.value = wovenClient.value || props.provider ? "custom" : "builtin";
     resetForm();
     if (props.provider) {
       const { models: providerModels, id, label, apiUrl, protocol, cli, apiKey, headers } = props.provider;
@@ -462,7 +463,7 @@ async function addProvider() {
   if (saving.value || !(await providerForm.value?.validate().catch(() => false))) return;
   if (!visible.value || addMode.value !== "custom") return;
   if (form.id.toLowerCase() === "toonflow") {
-    formError.value = "toonflow 为账号供应商保留 ID，请使用其他 ID";
+    formError.value = wovenClient.value ? "该 ID 已保留，请使用其他 ID" : "toonflow 为账号供应商保留 ID，请使用其他 ID";
     return;
   }
   const providerId = props.provider?.id;

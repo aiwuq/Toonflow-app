@@ -23,6 +23,15 @@ export const site = ref<SiteInfo>({ name: "", logoUrl: "", announcement: "", log
 export const memberSession = shallowRef<UserSession>();
 // 画布版只替换单机客户端的默认品牌，站点名称和官方服务标识保持原样。
 export const wovenClient = computed(() => !!import.meta.env.wovenMac && !publicWeb.value);
+// 单机画布版不打包上游的宣传、客服和插件发布链接。
+export const upstreamLinks = import.meta.env.wovenMac ? undefined : {
+  website: "https://toonflow.net",
+  contact: "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130",
+  tutorial: "https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf",
+  feedback: "https://docs.qq.com/smartsheet/form/EmvmQBrmlPmr%2Fss_vsqk2v%2FvhiGzE?tab=ss_vsqk2v",
+  pluginConsole: "https://api.toonflow.net/console/plugIn",
+  pluginGuide: "https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd",
+};
 export const brandName = computed(() => site.value.name || (wovenClient.value ? woven.name : "Toonflow"));
 // 节点读不到这里的 store：多租户时站点名称经全局键交给节点（平台模型的分组名、费用提醒标题、空模型提示），单机为空。
 (globalThis as { [platformNameKey]?: Readonly<Ref<string>> })[platformNameKey] = computed(() => publicWeb.value ? brandName.value : "");

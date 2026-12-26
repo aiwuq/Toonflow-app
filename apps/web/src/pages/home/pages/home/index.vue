@@ -62,7 +62,7 @@
 
 <script setup lang="ts">
 import { locale, translate } from "@toonflow/i18n/vue";
-import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { ElMessage, type InputInstance } from "element-plus";
 import { getReadableFileMimeType, readableFileAccept } from "@toonflow/contracts/documentFormats";
 import { getMediaMimeType } from "@toonflow/node-shared/mediaTypes";
@@ -82,8 +82,9 @@ import http from "@/lib/http";
 import workspacePicker from "@/pages/home/workspacePicker.vue";
 import projectCard from "../projects/projectCard.vue";
 import projectLaunchCard from "../projects/projectLaunchCard.vue";
-import exploreCard from "../explore/exploreCard.vue";
-import exploreDetail from "../explore/exploreDetail.vue";
+
+const exploreCard = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("../explore/exploreCard.vue"));
+const exploreDetail = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("../explore/exploreDetail.vue"));
 
 const props = defineProps<{ disabled: boolean; loading: boolean; communityAvailable: boolean }>();
 const emit = defineEmits<{
@@ -195,6 +196,7 @@ watch(() => props.disabled, disabled => {
 
 // 首页只预览前 3 个作品：云端未开放或加载失败时不显示该区块，完整列表、错误提示与重试在探索面板。
 async function loadExploreProjects(signal: AbortSignal) {
+  if (import.meta.env.wovenMac) return;
   try {
     const result = await http<ExplorePage>({ method: "POST", url: "/api/channel/community/getExploreProjects", signal, data: { limit: 3 } });
     if (!signal.aborted) exploreProjects.value = result.list.slice(0, 3);

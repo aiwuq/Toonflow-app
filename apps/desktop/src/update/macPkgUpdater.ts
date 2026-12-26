@@ -69,7 +69,7 @@ export default function createMacPkgUpdater(resourcesDirectory: string, wovenMac
         state.updateAvailable = true;
         return state;
       }
-      if (next.pkg === undefined) throw new Error(t`请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。`);
+      if (next.pkg === undefined) throw new Error(wovenMac ? t`请保存项目，退出 Woven 后使用完整的 Woven 安装包重新安装。` : t`请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。`);
       const prefix = wovenMac ? woven.name : "toonflow";
       if (!validAsset(next.pkg, `${prefix}-${next.version}-macos-${process.arch}.pkg`)) throw new Error(t`更新清单不匹配当前应用`);
       const release = { identifier, version: next.version, hash: next.hash, pkg: next.pkg, path: join(cache, `${next.pkg.sha256}.pkg`), baseUrl };

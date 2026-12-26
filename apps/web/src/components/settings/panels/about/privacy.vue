@@ -1,5 +1,11 @@
 <template>
-  <div class="privacy">
+  <div v-if="wovenClient" class="privacy">
+    <section class="settingSection">
+      <h3>匿名使用统计已关闭</h3>
+      <p class="description">Woven 不上报使用统计。模型请求由你配置的供应商处理。</p>
+    </section>
+  </div>
+  <div v-else class="privacy">
     <section class="settingSection" aria-labelledby="collectionTitle">
       <div class="settingHeader">
         <h3 id="collectionTitle">匿名使用统计</h3>
@@ -8,8 +14,7 @@
           aria-label="匿名使用统计"
           @change="(value) => settings.privacy = { ...privacySettings, dataCollectionEnabled: value === true }" />
       </div>
-      <p v-if="wovenClient" class="description">匿名使用统计发送至 Toonflow 官方服务。默认开启，可随时关闭。</p>
-      <p v-else class="description">帮助我们了解常用功能，改进使用体验。默认开启，可随时关闭。</p>
+      <p class="description">帮助我们了解常用功能，改进使用体验。默认开启，可随时关闭。</p>
     </section>
 
     <section class="settingSection" aria-labelledby="metricsTitle">

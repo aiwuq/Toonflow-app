@@ -42,7 +42,7 @@ function allowedHost(req: Request) {
 
 export function getAppOrigin(req: Request) {
   const source = req.get("origin") ?? req.get("referer");
-  if (!source || !allowedHost(req)) throw Object.assign(new Error("只允许 Toonflow 页面访问控制连接"), { status: 403 });
+  if (!source || !allowedHost(req)) throw Object.assign(new Error("只允许应用页面访问控制连接"), { status: 403 });
   let url: URL;
   try { url = new URL(source); }
   catch { throw Object.assign(new Error("页面来源无效"), { status: 403 }); }
@@ -74,7 +74,7 @@ export function hasAppMarker(req: Request) {
 // 请求来自 Toonflow 页面：同主机的页面来源，加上上面的页面标记。
 export function assertAppRequest(req: Request) {
   getAppOrigin(req);
-  if (!hasAppMarker(req)) throw Object.assign(new Error("只允许 Toonflow 页面访问控制连接"), { status: 403 });
+  if (!hasAppMarker(req)) throw Object.assign(new Error("只允许应用页面访问控制连接"), { status: 403 });
 }
 
 export function assertControlRequest(req: Request) {
@@ -89,11 +89,11 @@ export function listConnections() {
 export function getConnection(id?: string, directory?: string) {
   if (id) {
     const connection = connections.get(id);
-    if (!connection) throw new Error("Toonflow 页面已断开，请重新调用 getAppState");
+    if (!connection) throw new Error("应用页面已断开，请重新调用 getAppState");
     return connection;
   }
   const matches = [...connections.values()].filter(item => !directory || item.state.directory === directory);
-  if (matches.length > 1) throw new Error("存在多个 Toonflow 页面，请用 target.connectionId 指定操作目标");
+  if (matches.length > 1) throw new Error("存在多个应用页面，请用 target.connectionId 指定操作目标");
   return matches[0];
 }
 
@@ -112,7 +112,7 @@ export function connectControl(id: string, streamId: string, local: boolean) {
     },
   };
   connections.set(id, connection);
-  stream.onClose(() => connection.close("Toonflow 页面已断开，操作已取消"));
+  stream.onClose(() => connection.close("应用页面已断开，操作已取消"));
 }
 
 export function updateControlState(id: string, revision: number, state: ControlState) {

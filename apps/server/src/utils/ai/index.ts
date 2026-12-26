@@ -4,6 +4,7 @@ import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messag
 import type { AssistantMessage, Context, Model, Tool } from "@earendil-works/pi-ai";
 import { z } from "zod";
 import { readReference } from "@/utils/media/generation";
+import { getRuntimePlatform } from "@/lib/platform";
 import { createFileTransport, getUnsupportedFileText, type FileProvider } from "@/utils/ai/files";
 import { getRequestFiles } from "@/utils/ai/requestFiles";
 import { readFile, stat } from "@toonflow/file";
@@ -39,7 +40,7 @@ function buildConfiguredModel(providerId: string, modelId: string, execution?: T
   // 多租户路由只接受 HTTP 供应商；cli 协议仅来自本机自定义供应商。
   const parsed = resolved ? providerSchema.safeParse(resolved.provider) : localProviderSchema.safeParse(getConfiguredProviders().find(item => item?.id === providerId));
   if (!parsed.success) {
-    const official = providerId.toLowerCase() === "toonflow";
+    const official = !getRuntimePlatform().wovenClient && providerId.toLowerCase() === "toonflow";
     throw Object.assign(new Error(official ? "请先登录 Toonflow 账号并刷新供应商" : "请先在设置中配置模型供应商"), { status: official ? 401 : 400 });
   }
   const provider = parsed.data;

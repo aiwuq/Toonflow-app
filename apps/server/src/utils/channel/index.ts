@@ -1,10 +1,12 @@
 import type { Request } from "express";
+import { getRuntimePlatform } from "@/lib/platform";
 import { Toonflow } from "./toonflow";
 import type { Channel } from "./types";
 
 const channels = new Map<string, Channel>([["toonflow", new Toonflow()]]);
 
 export function getChannel(): Channel {
+  if (getRuntimePlatform().wovenClient) throw Object.assign(new Error("当前版本未提供此功能"), { status: 404 });
   const source = channels.get(process.env.TOONFLOW_CHANNEL?.trim() || "toonflow");
   if (!source) throw Object.assign(new Error("渠道未配置，请检查 TOONFLOW_CHANNEL"), { status: 503 });
   return source;

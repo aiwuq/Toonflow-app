@@ -14,7 +14,7 @@
       <loadingPage v-model:visible="workspaceStore.projectLoadingVisible" v-model:drawn="workspaceStore.projectLoadingDrawn" :active="workspaceStore.projectLoading" />
       <ffmpegRequired v-if="!publicWeb" />
       <updateBox
-        v-if="updateBoxBuild && !installFailure"
+        v-if="updateBox && updateBoxBuild && !installFailure"
         v-model="updateBoxVisible"
         :version="updateBoxBuild.version"
         :buildCode="updateBoxBuild.hash"
@@ -32,12 +32,13 @@
               <dd><strong>{{ installFailure.targetVersion ? `v${installFailure.targetVersion}` : "未知版本" }}</strong><code>{{ installFailure.targetHash || "构建标识未知" }}</code></dd>
             </div>
           </dl>
-          <p class="failureHint">请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。</p>
+          <p v-if="wovenClient" class="failureHint">请保存项目，退出 Woven 后使用完整的 Woven 安装包重新安装。</p>
+          <p v-else class="failureHint">请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。</p>
         </div>
         <template #footer>
           <el-button @click="installFailureVisible = false">稍后</el-button>
-          <el-button tag="a" href="https://toonflow.net" target="_blank" rel="noopener noreferrer">前往官网</el-button>
-          <el-button tag="a" type="primary" :href="installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
+          <el-button v-if="!wovenClient" tag="a" :href="upstreamLinks?.website" target="_blank" rel="noopener noreferrer">前往官网</el-button>
+          <el-button v-if="!wovenClient" tag="a" type="primary" :href="installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
         </template>
       </el-dialog>
     </config-provider>
@@ -45,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch, watchEffect } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch, watchEffect } from "vue";
 import { useZIndex } from "element-plus";
 import { elementLocales } from "@toonflow/i18n/elementPlus";
 import { ConfigProvider, type GlobalConfigProvider } from "tdesign-vue-next";
@@ -63,7 +64,7 @@ import { actualPlatform, isMobile, titleBarPlatform } from "@/lib/platform";
 import { uiSettings } from "@/stores/settings";
 import { desktopUpdateSnapshot, stopDesktopUpdateObservation } from "@/stores/desktopUpdate";
 import { useWorkspaceStore } from "@/stores/workspace";
-import { publicWeb } from "@/stores/multiTenant";
+import { publicWeb, wovenClient, upstreamLinks } from "@/stores/multiTenant";
 import loadingPage from "@/components/loadingPage.vue";
 import generationCostDialog from "@/components/generationCostDialog.vue";
 import { useMediaCostReminder } from "@/lib/mediaCostReminder";
@@ -71,7 +72,7 @@ import { useMcpControl } from "@/lib/mcpControl";
 import { useProviderBalances } from "@/lib/providerBilling";
 import ffmpegRequired from "@/components/settings/ffmpegRequired.vue";
 import appTitleBar from "@/components/appTitleBar.vue";
-import updateBox from "@/components/updateBox/index.vue";
+
 import { useUpdateBox } from "@/components/updateBox/useUpdateBox";
 import "element-plus/theme-chalk/dark/css-vars.css";
 
@@ -90,6 +91,7 @@ const elementLocale = computed(() => elementLocales[locale.value]);
 // ACT: TDesign 自带语言包声明为 readonly，而 ConfigProvider 的只读使用接口声明为可写。
 const tdesignLocale = computed(() => ({ ...tdesignLocales[locale.value], chat: chatLocale.value }) as unknown as GlobalConfigProvider);
 
+const updateBox = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("@/components/updateBox/index.vue"));
 const { updateBoxVisible, updateBoxBuild, showUpdateBox, rememberUpdateBox } = useUpdateBox();
 const installFailureVisible = ref(false);
 const installFailure = shallowRef<updateSnapshot["installFailure"]>();
@@ -118,7 +120,7 @@ watch(desktopUpdateSnapshot, snapshot => {
     installFailure.value = undefined;
     installFailureVisible.value = false;
   }
-  showUpdateBox(snapshot.version, snapshot.hash);
+  if (updateBox) showUpdateBox(snapshot.version, snapshot.hash);
 }, { immediate: true });
 
 function preventPageZoom(event: WheelEvent) {

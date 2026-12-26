@@ -10,6 +10,7 @@
           <div class="settingInfo">
             <h3 id="storageLocationTitle">{{ isAdmin ? translate("当前存储位置") : translate("存储位置") }}</h3>
             <p v-if="isAdmin" class="description">{{ translate("所有成员的项目文件都存放在这里。更换位置后需重启服务。") }}</p>
+            <p v-else-if="wovenClient" class="description">项目文件可保存在本机磁盘或云端。更换存储位置后，重新启动 Woven 生效。</p>
             <p v-else class="description">项目文件可保存在本机磁盘或云端。多租户部署多个实例时，所有实例必须共用同一处文件存储。更换后重新启动生效。</p>
           </div>
           <el-button v-if="isAdmin && alternatives.length" size="small" :aria-expanded="showOther" aria-controls="otherLocations" @click="showOther = !showOther">
@@ -48,7 +49,7 @@
 
 <script setup lang="ts">
 import { t, translate } from "@toonflow/i18n/vue";
-import { clientText } from "@/stores/multiTenant";
+import { clientText, wovenClient } from "@/stores/multiTenant";
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { IconCloud, IconDeviceDesktop, IconUpload } from "@tabler/icons-vue";

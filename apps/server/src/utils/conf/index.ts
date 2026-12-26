@@ -1,4 +1,5 @@
 import conf from "conf";
+import { getRuntimePlatform } from "@/lib/platform";
 import { lstatSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "@toonflow/file";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
@@ -29,6 +30,21 @@ export function settingsRevision(settings: Record<string, unknown>) {
 
 export function removeLegacySettings(settings: Record<string, unknown>) {
   let changed = false;
+  if (getRuntimePlatform().wovenClient) {
+    const data = settings.privacy;
+    const privacy = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
+    if (privacy.dataCollectionEnabled !== false || Object.hasOwn(privacy, "anonymousId")) {
+      Reflect.deleteProperty(privacy, "anonymousId");
+      settings.privacy = { ...privacy, dataCollectionEnabled: false };
+      changed = true;
+    }
+    for (const key of ["toonflowAccount", "toonflowProvider"]) {
+      if (Object.hasOwn(settings, key)) {
+        Reflect.deleteProperty(settings, key);
+        changed = true;
+      }
+    }
+  }
   // ACT: 只清理已废弃字段，保留其他设置和插件配置。
   for (const [record, key] of [[settings, "developerConfirmed"], [settings, "network"],[settings.general, "systemPrompt"], [settings.stores, "toonflow.developer"]] as const) {
     if (record && typeof record === "object" && !Array.isArray(record) && Object.hasOwn(record, key)) {

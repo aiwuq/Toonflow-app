@@ -47,11 +47,16 @@ for (const name of ["package.json", "LICENSE.txt", "ThirdPartyNoticeText.txt", "
 }
 const archive = zipSync(files, { level: 9, mtime: new Date(2000, 0, 1) });
 const digest = createHash("sha256").update(archive).digest("hex");
-const contents = `export const digest=${JSON.stringify(digest)},data=${JSON.stringify(Buffer.from(archive).toString("base64"))};`;
+const localOnly = process.env.WOVEN_MAC === "1";
+const contents = `export const localOnly=${localOnly},digest=${JSON.stringify(digest)},data=${JSON.stringify(Buffer.from(archive).toString("base64"))};`;
 await mkdir(output, { recursive: true });
 const stage = await mkdtemp(join(output, "bundle"));
 try {
-  await createToolConfig(metadata, import.meta.url, {
+  await createToolConfig(localOnly ? {
+    ...metadata,
+    description: "在当前工作区编写、构建和安装本地节点或工具插件。",
+    prompt: "开发插件前用 guide 读取对应 SDK 文档。用工作区文件工具编写源码，由 build 编译，不调用 sandbox 运行 Vite。构建失败按错误修复。install 返回 refreshed:true 后才可添加新节点，已启用的工具从下一轮对话生效。更新同名插件必须提升 package.json.version，不强制覆盖。不要修改宿主源码或直接修改画布 JSON。",
+  } : metadata, import.meta.url, {
     outDir: stage, syncToData: false,
     buildPlugins: [{
       name: "bundledSdk",

@@ -10,13 +10,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, defineAsyncComponent } from "vue";
 import { IconLoader2 } from "@tabler/icons-vue";
 import { locale } from "@toonflow/i18n/vue";
 import { providerBalances, refreshProviderBalance } from "@/lib/providerBilling";
 import { toonflowAccountToken } from "@/stores/settings";
 import { publicWeb } from "@/stores/multiTenant";
-import toonflowBalance from "@/components/toonflowBalance.vue";
+
+const toonflowBalance = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("@/components/toonflowBalance.vue"));
 
 // 有标题栏时放在标题栏，没有标题栏（手机端）时放在画布右上角；两处是同一个组件。
 const showToonflowBalance = computed(() => !publicWeb.value && !!toonflowAccountToken.value);

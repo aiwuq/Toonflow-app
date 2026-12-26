@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, provide, shallowReactive, shallowRef, ref, watch, type ComponentPublicInstance } from "vue";
+import { computed, defineAsyncComponent, nextTick, onScopeDispose, provide, shallowReactive, shallowRef, ref, watch, type ComponentPublicInstance } from "vue";
 import { throttle } from "lodash-es";
 import { ElMessageBox } from "element-plus";
 import { t, translate } from "@toonflow/i18n/vue";
@@ -33,13 +33,14 @@ import canvasPanel from "./index.vue";
 import useWorkspaceFiles from "@/lib/workspaceFiles";
 import { useWorkspaceProject } from "@/stores/workspace";
 import { generalSettings, settings, toonflowAccountToken } from "@/stores/settings";
-import { publicWeb } from "@/stores/multiTenant";
-import uploadPluginDialog from "@/components/settings/panels/pluginMarket/uploadPluginDialog.vue";
+import { publicWeb, wovenClient } from "@/stores/multiTenant";
 import { providePluginUpload } from "@/components/settings/panels/pluginMarket/marketUpload";
 import { createCanvasMention, mentionNodeOutputs, mentionOutputValue, queryMentionNodes, type MentionCanvasSource } from "@toonflow/contracts/agent/mentionSources";
 import type { NodeDocumentState } from "@toonflow/nodes-scaffold/nodeDocument";
 import { copyCanvasFiles, findRemainingCanvas, readCanvasFiles, type DocumentNode, type DocumentNodeOptions } from "./canvasFiles";
 import { renameWithCanvasLocks } from "./canvasLocks";
+
+const uploadPluginDialog = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("@/components/settings/panels/pluginMarket/uploadPluginDialog.vue"));
 
 // preferredCanvasId：首个实例优先打开的画布（丢弃修改后重新载入时回到原来的画布），其余实例都指定了文件，不用它。
 const props = withDefaults(defineProps<{ active?: boolean; settingsVisible?: boolean; preferredCanvasId?: string }>(), { active: true, settingsVisible: false });
@@ -98,7 +99,7 @@ const presence = computed(() => {
 const collabName = computed(() => {
   if (publicWeb.value) return;
   const account = settings.value.toonflowAccount as { info?: { userName?: unknown } } | null | undefined;
-  const accountName = account?.info?.userName;
+  const accountName = wovenClient.value ? undefined : account?.info?.userName;
   return generalSettings.value.collabName || (typeof accountName === "string" ? accountName.trim() : "");
 });
 // 房间里没有其他人时不发；有人加入时收到 join 会立即补发。

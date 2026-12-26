@@ -373,6 +373,7 @@ function parseProvider(source: string, accountLanguage = false) {
         : target.computed && target.property.type === "StringLiteral" ? target.property.value : "";
       return ["vendor", "textRequest", "imageRequest", "videoRequest", "ttsRequest"].includes(name);
     });
+    if (legacy && getRuntimePlatform().wovenClient) invalid("供应商代码版本过旧，请在「添加媒体供应商」中按新版接口重新生成后导入。");
     if (legacy) invalid("检测到旧版 Toonflow 供应商 TS，无法在 Toonflow 2.0 中使用。请在「添加自定义媒体供应商」中点击「一键复制提示词」，结合旧代码和接口资料重新生成新版代码后再导入。");
     invalid("供应商须通过 export default 导出对象");
   }
@@ -484,6 +485,7 @@ async function readProvider(path: string, fileName: string) {
 }
 
 export async function getMediaProvider(id: string) {
+  if (getRuntimePlatform().wovenClient && id.toLowerCase() === "toonflow") invalid("请在媒体模型设置中选择自定义供应商", 400);
   if (!providerIdSchema.safeParse(id).success) invalid("供应商 ID 无效");
   const path = await directory();
   if (!path) invalid("请先在媒体模型设置中添加供应商", 404);
@@ -496,7 +498,7 @@ export async function getMediaProvider(id: string) {
 
 export async function getMediaProviderSource(fileName: string) {
   if (!mediaProviderFileSchema.safeParse(fileName).success) invalid("供应商文件名无效");
-  if (fileName.toLowerCase() === "toonflow.ts") invalid("Toonflow 供应商由账号与余额管理，请在账号页刷新");
+  if (fileName.toLowerCase() === "toonflow.ts") invalid(getRuntimePlatform().wovenClient ? "该供应商不可用，请使用自定义供应商" : "Toonflow 供应商由账号与余额管理，请在账号页刷新");
   const path = await directory();
   if (!path) invalid("供应商文件不存在", 404);
   return readProvider(path, fileName).catch((error: NodeJS.ErrnoException) => {
@@ -509,7 +511,8 @@ export async function listMediaProviders() {
   const path = await directory();
   if (!path) return [];
   const files = await readdir(path, { withFileTypes: true });
-  return Promise.all(files.filter(file => file.isFile() && mediaProviderFileSchema.safeParse(file.name).success)
+  return Promise.all(files.filter(file => file.isFile() && mediaProviderFileSchema.safeParse(file.name).success
+    && !(getRuntimePlatform().wovenClient && file.name.toLowerCase() === "toonflow.ts"))
     .sort((left, right) => left.name.localeCompare(right.name)).map(async file => {
       let current = { fileName: file.name, id: file.name.slice(0, -3), source: "", revision: "" };
       try {
@@ -526,7 +529,7 @@ export async function listMediaProviders() {
 export async function addMediaProvider(source: string, signal?: AbortSignal, allowTerminal = false) {
   signal?.throwIfAborted();
   const result = validateMediaProviderSource(source, true);
-  if (result.id.toLowerCase() === "toonflow") invalid("Toonflow 供应商由账号与余额管理，请登录后刷新");
+  if (result.id.toLowerCase() === "toonflow") invalid(getRuntimePlatform().wovenClient ? "该供应商 ID 已保留，请使用其他 ID" : "Toonflow 供应商由账号与余额管理，请登录后刷新");
   if (result.terminal && !allowTerminal) requireTerminalConfirmation(result.label);
   const { fileName } = result;
   const path = join((await directory(true))!, fileName);
@@ -592,7 +595,7 @@ export async function installAccountProvider(sources: ProviderSources, token: st
 
 export async function saveMediaProvider(fileName: string, content: string | z.infer<typeof mediaModelsSchema>, revision: string, expectedApiKey?: string, allowTerminal = false) {
   if (!mediaProviderFileSchema.safeParse(fileName).success) invalid("供应商文件名无效");
-  if (fileName.toLowerCase() === "toonflow.ts") invalid("Toonflow 供应商由账号与余额管理，请在账号页刷新");
+  if (fileName.toLowerCase() === "toonflow.ts") invalid(getRuntimePlatform().wovenClient ? "该供应商不可用，请使用自定义供应商" : "Toonflow 供应商由账号与余额管理，请在账号页刷新");
   const path = await directory();
   if (!path) invalid("供应商文件不存在", 404);
   const release = lockWorkspaceFiles([join(path, fileName)]);
@@ -617,7 +620,7 @@ function getMediaProviderApiKey(id: string) {
 
 export async function refreshMediaProviderModels(fileName: string, revision: string) {
   if (!mediaProviderFileSchema.safeParse(fileName).success) invalid("供应商文件名无效");
-  if (fileName.toLowerCase() === "toonflow.ts") invalid("Toonflow 供应商由账号与余额管理，请在账号页刷新");
+  if (fileName.toLowerCase() === "toonflow.ts") invalid(getRuntimePlatform().wovenClient ? "该供应商不可用，请使用自定义供应商" : "Toonflow 供应商由账号与余额管理，请在账号页刷新");
   const provider = await getMediaProvider(fileName.slice(0, -3));
   if (revision !== provider.revision) invalid("供应商文件已被修改，请刷新页面后再获取", 409);
   if (!provider.modelsUrl) invalid("供应商未配置 modelsUrl");
@@ -661,7 +664,7 @@ export async function refreshMediaProviderModels(fileName: string, revision: str
 
 export async function deleteMediaProvider(fileName: string, revision: string) {
   if (!mediaProviderFileSchema.safeParse(fileName).success) invalid("供应商文件名无效");
-  if (fileName.toLowerCase() === "toonflow.ts") invalid("Toonflow 供应商由账号与余额管理");
+  if (fileName.toLowerCase() === "toonflow.ts") invalid(getRuntimePlatform().wovenClient ? "该供应商不可用" : "Toonflow 供应商由账号与余额管理");
   const path = await directory();
   if (!path) invalid("供应商文件不存在", 404);
   const file = join(path, fileName);
@@ -679,6 +682,7 @@ export async function loadMediaProviderSource(source: string, config: Record<str
   signal?.throwIfAborted();
   const { id, value, terminal } = parseProvider(source);
   if (platformAccount && id !== "toonflow") invalid("账号媒体供应商 ID 必须为 toonflow", 403);
+  if (getRuntimePlatform().wovenClient && id.toLowerCase() === "toonflow") invalid("请在媒体模型设置中选择自定义供应商", 400);
   if (id === "toonflow") {
     if (!platformAccount) {
       const installed = await getMediaProvider(id);

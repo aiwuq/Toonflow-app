@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import parse from "semver/functions/parse";
 import http from "@/lib/http";
+import { wovenClient } from "@/stores/multiTenant";
 import type { CustomProvider } from "@/stores/settings";
 
 type BuiltinVendor = { id: string; name: string; description: string; updateTime: number; version?: string };
@@ -12,6 +13,7 @@ export type BuiltinLanguageProvider = CustomProvider & {
 };
 
 export async function getBuiltinSource<T extends { id: string }>(kind: "language" | "media", id: string, signal?: AbortSignal) {
+  if (import.meta.env.wovenMac) throw new Error("请使用自定义供应商");
   const data = await http<{ source: string; provider: T }>({ method: "GET", url: "/api/providers/builtin/source", params: { kind, id }, signal });
   if (!data || typeof data.source !== "string" || !data.source.trim() || data.provider?.id !== id) throw new Error("供应商源码响应格式不正确");
   return data;
@@ -29,14 +31,15 @@ export function useBuiltinProviders<T extends { id: string }>(kind: "language" |
   const listRefresh = ref(0);
   const sourceRefresh = ref(0);
 
-  watch([enabled, listRefresh], async ([active], _previous, onCleanup) => {
+  const allowed = () => !wovenClient.value && enabled();
+  watch([allowed, listRefresh], async ([active], _previous, onCleanup) => {
     const controller = new AbortController();
     onCleanup(() => controller.abort());
     vendors.value = [];
     selectedProvider.value = "";
     listError.value = "";
     listLoading.value = active;
-    if (!active) return;
+    if (import.meta.env.wovenMac || !active) return;
     try {
       const data = await http<BuiltinVendor[]>({ method: "GET", url: "/api/providers/builtin/list", params: { kind }, signal: controller.signal });
       if (controller.signal.aborted) return;
@@ -50,7 +53,7 @@ export function useBuiltinProviders<T extends { id: string }>(kind: "language" |
     }
   }, { immediate: true, flush: "sync" });
 
-  watch([enabled, selectedProvider, sourceRefresh], async ([active, id], _previous, onCleanup) => {
+  watch([allowed, selectedProvider, sourceRefresh], async ([active, id], _previous, onCleanup) => {
     const controller = new AbortController();
     onCleanup(() => controller.abort());
     activeProvider.value = undefined;
@@ -74,6 +77,7 @@ export function useBuiltinProviders<T extends { id: string }>(kind: "language" |
 }
 
 export function useBuiltinUpgrades(kind: "language" | "media") {
+  if (import.meta.env.wovenMac) return (_provider: { id: string; version?: string }) => undefined;
   const latestVersions = shallowRef(new Map<string, string>());
   const controller = new AbortController();
   onBeforeUnmount(() => controller.abort());

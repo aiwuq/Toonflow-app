@@ -11,7 +11,7 @@ import { nodeToolPermissionsSchema } from "@toonflow/tool-canvas/runtime";
 import type { ReasoningEfforts, ThinkingLevel } from "@toonflow/contracts/modelReasoning";
 import type { ProviderSources } from "@toonflow/contracts/channel";
 import http from "@/lib/http";
-import { currentUser, publicWeb, site } from "@/stores/multiTenant";
+import { currentUser, publicWeb, site, wovenClient } from "@/stores/multiTenant";
 import "element-plus/es/components/message/style/css";
 
 export const settings = ref<Record<string, unknown>>({});
@@ -168,7 +168,7 @@ export const privacySettings = computed(() => {
   const raw = settings.value.privacy;
   const privacy = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
   return {
-    dataCollectionEnabled: privacy.dataCollectionEnabled !== false,
+    dataCollectionEnabled: !wovenClient.value && privacy.dataCollectionEnabled !== false,
     anonymousId: typeof privacy.anonymousId === "string" ? privacy.anonymousId : "",
   };
 });
@@ -176,6 +176,7 @@ export const privacySettings = computed(() => {
 export type CustomProviderModel = { id: string; label: string; contextWindow?: number; maxOutputTokens?: number; reasoningEfforts?: ReasoningEfforts };
 export type CustomProvider = { id: string; label: string; icon?: string; version?: string; apiUrl: string; apiKey: string; headers?: Record<string, string>; protocol: string; cli?: string; models: CustomProviderModel[] };
 export const toonflowAccountToken = computed(() => {
+  if (wovenClient.value) return "";
   const account = settings.value.toonflowAccount as { token?: unknown } | null | undefined;
   return typeof account?.token === "string" ? account.token.trim() : "";
 });
@@ -183,7 +184,7 @@ export const customProviders = computed<CustomProvider[]>(() => {
   const providers = Array.isArray(settings.value.customProviders) ? [...settings.value.customProviders] : [];
   const accountProvider = settings.value.toonflowProvider as CustomProvider | null | undefined;
   if (toonflowAccountToken.value && (accountProvider?.id === "Toonflow" || accountProvider?.id === "toonflow")) providers.unshift(accountProvider);
-  return providers.filter((item): item is CustomProvider => !!item && typeof item.id === "string" && typeof item.label === "string" && Array.isArray(item.models)
+  return providers.filter((item): item is CustomProvider => !!item && typeof item.id === "string" && (!wovenClient.value || item.id.toLowerCase() !== "toonflow") && typeof item.label === "string" && Array.isArray(item.models)
     && item.models.every((model: CustomProviderModel) => !!model && typeof model.id === "string" && typeof model.label === "string"));
 });
 
@@ -192,6 +193,7 @@ export const toonflowProviderError = ref("");
 let providerRequest: AbortController | undefined;
 
 export async function refreshToonflowProvider() {
+  if (import.meta.env.wovenMac) return;
   providerRequest?.abort();
   toonflowProviderError.value = "";
   toonflowProviderLoading.value = false;

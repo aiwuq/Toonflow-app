@@ -140,8 +140,8 @@ export async function createApp({
   app.use(cors());
   app.use(languageRequest);
   if (getRuntimePlatform().wovenClient) {
-    // 只关闭线上市场、探索和首页广告。账号、模型与本地插件使用各自的路由。
-    app.use(["/api/channel/plugin", /^\/api\/channel\/community\/(?:getAdvertisements|(?:get|upload)Explore\w*)\/?$/i], (_req, res) => {
+    // 单机画布版仅使用用户配置的供应商。通用模型、媒体和本地插件接口独立保留。
+    app.use(["/api/channel", "/api/providers/account", "/api/providers/builtin"], (_req, res) => {
       res.status(404).json(error("当前版本未提供此功能", null, 404));
     });
   }

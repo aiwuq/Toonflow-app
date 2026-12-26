@@ -29,6 +29,8 @@ const anonymousData = {
 export default anonymousData;
 
 export function registerAnonymousData() {
+  // 构建时移除采集器，历史偏好设置也不能重新启用它。
+  if (import.meta.env.wovenMac) return () => {};
   const workspace = useWorkspaceStore();
   const sessionId = crypto.randomUUID();
   const sessionStartedAt = Date.now();

@@ -1,3 +1,4 @@
+import { $ } from "bun";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "@toonflow/file";
 import { join } from "node:path";
 
@@ -43,5 +44,7 @@ if (process.env.ELECTROBUN_OS === "macos") {
   mkdirSync(resourceDir, { recursive: true });
   writeFileSync(join(resourceDir, "InfoPlist.strings"),
     `CFBundleName = ${JSON.stringify(bundleName)};\nCFBundleDisplayName = ${JSON.stringify(bundleName)};\n`);
+  // PKG 安装后应用归 root 所有。让普通用户可读取内置资源，保留程序执行权限，不跟随符号链接。
+  if (wovenMac) await $`/bin/chmod -RP a+rX,go-w ${bundlePath}`;
   console.log(`已设置 macOS 简体中文本地化：${bundlePath}`);
 }

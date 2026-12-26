@@ -1,18 +1,18 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import { useHelloStore } from "@/stores/hello";
 import { useWorkspaceStore } from "@/stores/workspace";
-import { publicWeb } from "@/stores/multiTenant";
+import { publicWeb, wovenClient } from "@/stores/multiTenant";
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     {
       path: "/",
-      redirect: () => publicWeb.value ? "/home" : "/hello",
+      redirect: () => wovenClient.value || publicWeb.value ? "/home" : "/hello",
     },
     {
       path: "/hello",
-      beforeEnter: async () => publicWeb.value || await useHelloStore().load() ? { path: "/home", replace: true } : true,
-      component: () => import("@/pages/hello/index.vue"),
+      beforeEnter: async () => wovenClient.value || publicWeb.value || await useHelloStore().load() ? { path: "/home", replace: true } : true,
+      component: import.meta.env.wovenMac ? () => import("@/pages/home/index.vue") : () => import("@/pages/hello/index.vue"),
     },
     {
       path: "/home",

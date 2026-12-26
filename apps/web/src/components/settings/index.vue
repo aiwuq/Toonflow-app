@@ -75,7 +75,7 @@ const catalogFeature = useTenantFeature("models.catalog");
 const tenantPanels = useTenantItems("settings.panel");
 type SettingsPanel = { id: string; label: string; groupLabel?: string; icon: Component; component: Component; disabled?: boolean };
 const allSettingsPanels: SettingsPanel[] = [
-  { id: "account", label: "账号与余额", icon: IconUserCircle, component: defineAsyncComponent(() => import("./panels/account/index.vue")) },
+  { id: "account", label: "账号与余额", icon: IconUserCircle, component: import.meta.env.wovenMac ? moduleUnavailable : defineAsyncComponent(() => import("./panels/account/index.vue")) },
   { id: "general", label: "通用设置", icon: IconSettings, component: defineAsyncComponent(() => import("./panels/general/index.vue")) },
   {
     id: "languageModel",
@@ -103,14 +103,15 @@ const allSettingsPanels: SettingsPanel[] = [
     groupLabel: "其他",
     component: defineAsyncComponent(() => import("./panels/personalization/index.vue")),
   },
-  { id: "developer", label: "开发者选项", icon: IconCode, component: defineAsyncComponent(() => import("./panels/developer/index.vue")) },
+  { id: "developer", label: "开发者选项", icon: IconCode, component: import.meta.env.wovenMac ? moduleUnavailable : defineAsyncComponent(() => import("./panels/developer/index.vue")) },
   { id: "storage", get label() { return translate("文件存储"); }, icon: IconDatabase, component: defineAsyncComponent(() => import("./panels/storage/index.vue")) },
-  { id: "multiTenant", label: "多租户能力", icon: IconUsersGroup, component: defineAsyncComponent(() => import("./panels/multiTenant/index.vue")) },
+  { id: "multiTenant", label: "多租户能力", icon: IconUsersGroup, component: import.meta.env.wovenMac ? moduleUnavailable : defineAsyncComponent(() => import("./panels/multiTenant/index.vue")) },
   { id: "about", label: "关于", icon: IconInfoCircle, component: defineAsyncComponent(() => import("./panels/about/index.vue")) },
 ];
 // 设置分类用独立的文案，不和登录框、表格里表示用户名的“账号”共用词条。
 const publicAccountPanel = { ...allSettingsPanels[0]!, get label() { return translate("我的账号"); } };
 const settingsPanels = computed(() => {
+  if (wovenClient.value) return allSettingsPanels.filter(item => !["account", "multiTenant", "developer"].includes(item.id));
   if (!publicWeb.value) return allSettingsPanels;
   const panels = allSettingsPanels.filter(item => ["account", "general", "about"].includes(item.id))
     .map(item => item.id === "account" ? publicAccountPanel : item);

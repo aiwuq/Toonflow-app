@@ -27,10 +27,10 @@
             <el-button class="toolButton" text aria-label="帮助"><icon-help :size="16" /></el-button>
           </template>
           <div class="helpMenu">
-            <el-button tag="a" text :icon="IconBook" href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf" target="_blank" rel="noopener noreferrer" @click="helpVisible = false">
+            <el-button tag="a" text :icon="IconBook" :href="upstreamLinks?.tutorial" target="_blank" rel="noopener noreferrer" @click="helpVisible = false">
               使用教程
             </el-button>
-            <el-button tag="a" text :icon="IconBug" href="https://docs.qq.com/smartsheet/form/EmvmQBrmlPmr%2Fss_vsqk2v%2FvhiGzE?tab=ss_vsqk2v" target="_blank" rel="noopener noreferrer" title="Toonflow 需求/BUG反馈表" @click="helpVisible = false">
+            <el-button tag="a" text :icon="IconBug" :href="upstreamLinks?.feedback" target="_blank" rel="noopener noreferrer" title="Toonflow 需求/BUG反馈表" @click="helpVisible = false">
               汇报 BUG
             </el-button>
             <el-button text :icon="IconBrandWechat" @click="showContact('community')">加入交流群</el-button>
@@ -54,7 +54,7 @@ import { computed, ref, watch } from "vue";
 import { IconPointer, IconHandStop, IconMarquee2, IconPlus, IconSearch, IconLibraryPhoto, IconHelp, IconBook, IconBug, IconBrandWechat, IconBriefcase } from "@tabler/icons-vue";
 import { QRCode } from "tdesign-vue-next";
 import { touchScreen } from "@/lib/platform";
-import { publicWeb } from "@/stores/multiTenant";
+import { publicWeb, wovenClient, upstreamLinks } from "@/stores/multiTenant";
 
 export type CanvasToolButton = "add" | "pointer" | "search" | "assets" | "help";
 export type CanvasPointerTool = "move" | "hand" | "select";
@@ -76,18 +76,18 @@ const currentTool = computed(() => canvasTools[selectedTool.value]);
 const toolHint = computed(() => `${translate(currentTool.value.label)} → ${translate(canvasTools[currentTool.value.next].label)}`);
 
 // 帮助菜单里都是 Toonflow 官方的教程、反馈表、交流群与商务合作；多租户站点有自己的名称与标识，不显示帮助按钮。
-const hasHelp = computed(() => !publicWeb.value && props.buttons.includes("help"));
+const hasHelp = computed(() => !publicWeb.value && !wovenClient.value && props.buttons.includes("help"));
 const helpVisible = ref(false);
 const contactVisible = ref(false);
 const contactType = ref<"community" | "business">("community");
 const contacts = markMessages({
   community: {
     title: "微信扫码加群或洽谈商务合作",
-    url: "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130",
+    url: import.meta.env.wovenMac ? "" : "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130",
   },
   business: {
     title: "商务合作",
-    url: "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130",
+    url: import.meta.env.wovenMac ? "" : "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130",
     tip: "此联系方式仅用于商务合作接洽，不提供问题答疑。使用问题欢迎在交流群交流，需求与 BUG 可通过反馈表提交。感谢理解。",
   },
 });
