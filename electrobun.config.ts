@@ -1,4 +1,5 @@
 import { appVersion } from "./appVersion";
+import { woven } from "./woven";
 import type { ElectrobunConfig } from "./.hutch/devkit/api/config/ElectrobunConfig.ts";
 import runtimeInfo from "./apps/desktop/runtimeInfo.json" with { type: "json" };
 
@@ -8,12 +9,15 @@ export const desktopTarget = process.platform === "darwin" ? (process.arch === "
   : process.platform === "linux" ? (process.arch === "x64" ? "linuxX64" : "linuxArm64")
   : process.arch === "arm64" ? "windowsArm64" : "";
 
+const wovenMac = process.platform === "darwin" && process.env.WOVEN_MAC === "1";
+const startupAssets = wovenMac ? "build/woven" : "packages/startup/assets";
+
 export default {
   app: {
-    name: "toonflow",
-    identifier: "local.toonflow.desktop",
+    name: wovenMac ? woven.name : "toonflow",
+    identifier: wovenMac ? woven.identifier : "local.toonflow.desktop",
     version: appVersion,
-    urlSchemes: ["toonflow"],
+    urlSchemes: [wovenMac ? woven.scheme : "toonflow"],
   },
   build: {
     mainProcess: "bun",
@@ -44,6 +48,7 @@ export default {
         "build/desktop/linux/linuxLauncher.js": "linuxLauncher.js",
       } : {}),
       "build/web": "views/mainview",
+      ...(wovenMac ? { "LICENSE": "licenses/toonflow.txt" } : {}),
       ...(process.env.TOONFLOW_STAGED_MODULES ? { [process.env.TOONFLOW_STAGED_MODULES]: "views/multiTenant" } : {}),
       "build/mcp": "mcp",
       "build/tools": "tools",
@@ -53,19 +58,19 @@ export default {
       "build/ext": "ext",
       "packages/skills": "skills",
       ...(startupTarget ? {
-        "packages/startup/assets/startup.json": "startup/startup.json",
+        [`${startupAssets}/startup.json`]: "startup/startup.json",
         "packages/startup/assets/license.txt": "startup/license.txt",
-        [`packages/startup/assets/${startupTarget}`]: `startup/${startupTarget}`,
+        [`${startupAssets}/${startupTarget}`]: `startup/${startupTarget}`,
       } : {}),
     },
     buildFolder: "build/desktop/app",
-    artifactFolder: `build/desktop/artifacts${desktopTarget ? `/${desktopTarget}` : ""}`,
+    artifactFolder: wovenMac ? `build/woven/artifacts/${desktopTarget}` : `build/desktop/artifacts${desktopTarget ? `/${desktopTarget}` : ""}`,
     win: {
       icon: "packages/assets/logo.ico",
       autoGrantPermissions: ["microphone", "notifications"],
     },
     mac: {
-      icons: "packages/assets/logo.iconset",
+      icons: wovenMac ? "build/woven/woven.iconset" : "packages/assets/logo.iconset",
       createDmg: false,
       entitlements: { "com.apple.security.device.audio-input": true },
       // ACT: CI 同时开启签名与公证；本地未配置凭据时仍可构建未签名包。

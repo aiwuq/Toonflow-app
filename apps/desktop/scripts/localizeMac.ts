@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "@toonflow/file";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "@toonflow/file";
 import { join } from "node:path";
 
 if (process.env.ELECTROBUN_OS === "macos") {
@@ -17,8 +17,14 @@ if (process.env.ELECTROBUN_OS === "macos") {
   if (!/<\/dict>\s*<\/plist>\s*$/.test(plist)) throw new Error(`不支持的 Info.plist 格式：${plistPath}`);
   const bundleName = plist.match(/<key>CFBundleName<\/key>\s*<string>([^<]+)<\/string>/)?.[1];
   if (!bundleName) throw new Error(`无法读取应用名称：${plistPath}`);
+  const wovenMac = process.env.WOVEN_MAC === "1";
+  if (wovenMac) {
+    copyFileSync(join(import.meta.dir, "../../../build/woven/AppIcon.icns"), join(bundlePath, "Contents/Resources/AppIcon.icns"));
+  }
 
   for (const [key, value] of [
+    ...(wovenMac ? [["CFBundleDisplayName", `<string>${bundleName}</string>`],
+      ["CFBundleShortVersionString", `<string>${process.env.appVersion}</string>`]] : []),
     ["CFBundleDevelopmentRegion", "<string>zh-Hans</string>"],
     ["CFBundleLocalizations", "<array><string>zh-Hans</string></array>"],
     ["NSMicrophoneUsageDescription", "<string>用于语音输入和显示麦克风音量。</string>"],

@@ -22,12 +22,17 @@ import createWindowsUpdater, { confirmWindowsUpdateStartup } from "./update/wind
 import showWindowsNotification from "./windowsNotification";
 import registerWindowAppearance from "./windowAppearance";
 import registerTitleBar from "@toonflow/title-bar/host";
+import { woven } from "../../../woven";
+
+const { hash, version, identifier, channel } = await file(resolve(PATHS.RESOURCES_FOLDER, "version.json")).json();
+const wovenMac = process.platform === "darwin" && identifier === woven.identifier;
+const appName = wovenMac ? woven.name : "Toonflow";
 
 const execFileAsync = promisify(execFile);
 const pendingInstalls: PluginInstallRequest[] = [];
 let deliverInstall: ((request: PluginInstallRequest) => void) | undefined;
 function openUrl(url: string) {
-  const request = parseInstallUrl(url);
+  const request = parseInstallUrl(url, wovenMac);
   if (deliverInstall) deliverInstall(request);
   else if (!pendingInstalls.some(item => item.type === request.type && item.url === request.url)) {
     if (pendingInstalls.length >= 20) throw new Error(t`待确认的安装请求过多，请稍后重试`);
@@ -100,8 +105,11 @@ async function start() {
   try {
     // Linux 安装目录由包管理器管理，数据使用 XDG 用户目录；Windows/macOS 保留原位置。
     const installDirectory = resolve(PATHS.RESOURCES_FOLDER, process.platform === "darwin" ? "../../.." : "../..");
-    const dataDirectory = process.env.TOONFLOW_DATA_DIR ?? (process.platform === "linux"
+    const dataDirectory = process.env.TOONFLOW_DATA_DIR ?? (wovenMac
+      ? resolve(homedir(), "Library/Application Support", woven.identifier, "data")
+      : process.platform === "linux"
       ? resolve(Utils.paths.appData, "toonflow/data") : resolve(installDirectory, "data"));
+    if (wovenMac) process.env.TOONFLOW_DATA_DIR = dataDirectory;
     // ACT: 先显示原生动画，再加载服务，避免初始化期间没有反馈。
     // 与服务端共用本次启动快照，多租户启动只使用系统语言与默认动画。
     const startup = await readStartup(dataDirectory);
@@ -114,7 +122,7 @@ async function start() {
     if (process.platform === "darwin") {
       // ACT: WKWebView 的 Command 编辑快捷键由原生菜单角色交给当前响应者处理。
       ApplicationMenu.setApplicationMenu([
-        { label: "Toonflow", submenu: [
+        { label: appName, submenu: [
           { role: "about" },
           { type: "separator" },
           { role: "hide" },
@@ -153,7 +161,6 @@ async function start() {
     setRuntimeHost("desktop");
     const { createApp } = await import("@toonflow/server/app");
     const { closeBrowsers } = await import("@toonflow/server/browser");
-    const { hash, version, identifier, channel } = await file(resolve(PATHS.RESOURCES_FOLDER, "version.json")).json();
     if (typeof hash !== "string" || !hash) throw new Error(t`应用构建标识缺失，无法同步内置插件`);
     const app = await createApp({
       webRoot: resolve(PATHS.VIEWS_FOLDER, "mainview"),
@@ -169,7 +176,7 @@ async function start() {
       pluginRevision: hash,
     });
     const { default: createDesktopConnection } = await import("./connection");
-    const connection = desktopConnection = await createDesktopConnection(app, dataDirectory, resolve(PATHS.VIEWS_FOLDER, "../mcp/stdio.js"), (port, remote) => {
+    const connection = desktopConnection = await createDesktopConnection(app, appName, dataDirectory, resolve(PATHS.VIEWS_FOLDER, "../mcp/stdio.js"), (port, remote) => {
       deliverInstall = undefined;
       saveRuntime(port);
       mainWindow.webview.setNavigationRules(getNavigationRules(port));
@@ -187,7 +194,7 @@ async function start() {
     const height = Math.min(960, workArea.height - 64);
     const customWindowsFrame = process.platform === "win32" && !connection.multiTenant;
     const mainWindow = new BrowserWindow({
-      title: "Toonflow",
+      title: appName,
       url: getMainWindowUrl(connection.port, connection.remote),
       navigationRules: JSON.stringify(getNavigationRules(connection.port)),
       // ACT: Windows SDK 未接管普通新窗口请求，在创建 WebView 弹窗前交给宿主。
@@ -252,7 +259,7 @@ async function start() {
       try {
         const result = await Utils.showMessageBox({
           type: "warning",
-          title: t`退出 Toonflow`,
+          title: wovenMac ? t`退出 Woven` : t`退出 Toonflow`,
           message: t`退出后，正在运行的任务将被中断。确定要退出吗？`,
           buttons: [t`取消`, t`退出`],
           defaultId: 0,
@@ -323,7 +330,7 @@ async function start() {
     let isShowing = false;
     const lifecycle = Utils as unknown as Parameters<typeof createWindowsUpdater>[1];
     const usesSystemInstaller = process.platform === "darwin";
-    const updater = usesSystemInstaller ? createMacPkgUpdater(PATHS.RESOURCES_FOLDER)
+    const updater = usesSystemInstaller ? createMacPkgUpdater(PATHS.RESOURCES_FOLDER, wovenMac)
       : process.platform === "win32" ? createWindowsUpdater(PATHS.RESOURCES_FOLDER, lifecycle, connection.multiTenant)
       : process.platform === "linux" && process.env.TOONFLOW_INSTALL_METHOD === "deb"
         ? createLinuxDebUpdater(PATHS.RESOURCES_FOLDER, dataDirectory, lifecycle) : Updater;

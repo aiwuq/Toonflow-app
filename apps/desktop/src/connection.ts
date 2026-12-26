@@ -10,7 +10,7 @@ import { initializeMcpRuntime, stopMcpRuntime } from "@toonflow/server/mcp";
 import { startAutomations, stopAutomations } from "@toonflow/server/agent/automations";
 import { languageRequest, translateError, translateMessage } from "@toonflow/server/i18n";
 
-export default async function createDesktopConnection(app: express.Express, directory: string, mcpEntry: string,
+export default async function createDesktopConnection(app: express.Express, appName: string, directory: string, mcpEntry: string,
   onNavigate: (port: number, remote: boolean) => void, onError: (error: unknown) => void) {
   const multiTenant = app.locals.multiTenant as { enabled: boolean; port: number; close?: () => Promise<void> };
   if (multiTenant.enabled) {
@@ -51,7 +51,7 @@ export default async function createDesktopConnection(app: express.Express, dire
 
   async function start() {
     const connection = await createRemoteConnection(directory, {
-      deviceName: `Toonflow ${hostname()}`,
+      deviceName: `${appName} ${hostname()}`,
       appVersion: app.locals.appVersion,
       validateTarget(source) {
         const target = new URL(source);

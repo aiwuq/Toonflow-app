@@ -24,6 +24,45 @@ static void onMain(void (^action)(void)) {
     else dispatch_sync(dispatch_get_main_queue(), run);
 }
 
+#ifdef WOVEN_MAC
+// 使用应用包自己的图标，避免把品牌素材编进共享启动库。
+static void addWovenMark(CALayer *root, CGFloat scale, BOOL light) {
+    CALayer *card = [CALayer layer];
+    card.frame = CGRectMake(50, 30, 300, 100);
+    card.cornerRadius = 24;
+    card.backgroundColor = [NSColor colorWithWhite:light ? 0.99 : 0.105 alpha:0.98].CGColor;
+    card.borderWidth = 1.0 / scale;
+    card.borderColor = [NSColor colorWithWhite:light ? 0.0 : 1.0 alpha:0.15].CGColor;
+    card.shadowColor = NSColor.blackColor.CGColor;
+    card.shadowOpacity = 0.2;
+    card.shadowOffset = CGSizeMake(0, -4);
+    card.shadowRadius = 14;
+    [root addSublayer:card];
+
+    NSImage *icon = [NSBundle.mainBundle imageForResource:@"AppIcon"] ?: NSApp.applicationIconImage;
+    CALayer *mark = [CALayer layer];
+    mark.contents = (__bridge id)[icon CGImageForProposedRect:NULL context:nil hints:nil];
+    mark.frame = CGRectMake(35, 16, 68, 68);
+    [card addSublayer:mark];
+    CATextLayer *title = [CATextLayer layer];
+    title.contentsScale = scale;
+    title.frame = CGRectMake(120, 29, 162, 45);
+    title.string = [[NSAttributedString alloc] initWithString:NSBundle.mainBundle.infoDictionary[@"CFBundleName"] attributes:@{
+        NSFontAttributeName: [NSFont systemFontOfSize:35 weight:NSFontWeightSemibold],
+        NSForegroundColorAttributeName: [NSColor colorWithWhite:light ? 0.105 : 0.97 alpha:1]
+    }];
+    [card addSublayer:title];
+    if (NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) return;
+    CABasicAnimation *pulse = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    pulse.fromValue = @1;
+    pulse.toValue = @0.67;
+    pulse.autoreverses = YES;
+    pulse.duration = 0.85;
+    pulse.repeatCount = HUGE_VALF;
+    [mark addAnimation:pulse forKey:@"loading"];
+}
+#endif
+
 void *createNativeSplash(uint32_t *size) {
     if (!size) return NULL;
     __block void *handle = NULL;
@@ -60,6 +99,9 @@ void *createNativeSplash(uint32_t *size) {
         // 浅色外观时播放黑色主体那一套；读屏幕内容判断明暗需要录屏权限，这里不读。
         NSAppearanceName appearance = [NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]];
         size[2] = [appearance isEqualToString:NSAppearanceNameAqua] ? 1 : 0;
+#ifdef WOVEN_MAC
+        addWovenMark(state.window.contentView.layer, screen.backingScaleFactor, size[2] == 1);
+#endif
         handle = (__bridge_retained void *)state;
     });
     return handle;

@@ -2,6 +2,7 @@ import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, realpathSyn
 import { file, write } from "@toonflow/file/bun";
 import { join, resolve } from "node:path";
 import desktopConfig from "../../../electrobun.config";
+import { woven } from "../../../woven";
 import readMacPackageIdentity from "../src/update/macPackageIdentity";
 
 if (process.platform !== "darwin" || !["x64", "arm64"].includes(process.arch)) {
@@ -51,7 +52,8 @@ const stagingParent = resolve(projectDir, "build/desktop/pkg");
 mkdirSync(stagingParent, { recursive: true });
 const stagingDir = mkdtempSync(join(stagingParent, "payload"));
 const appName = `${desktopConfig.app.name.replace(/ /g, "")}.app`;
-const outputName = `toonflow-${version}-macos-${process.arch}.pkg`;
+const wovenMac = desktopConfig.app.identifier === woven.identifier;
+const outputName = `${wovenMac ? woven.name : "toonflow"}-${version}-macos-${process.arch}.pkg`;
 try {
   const tarPath = join(stagingDir, "app.tar");
   await write(tarPath, Bun.zstdDecompressSync(await file(join(artifactDir, archiveName)).arrayBuffer()));
@@ -77,6 +79,7 @@ try {
     || appVersion.channel !== manifest.channel) throw new Error("macOS 应用与更新清单不一致。");
 
   const externalRuntime = process.env.TOONFLOW_EXTERNAL_RUNTIME === "1";
+  if (wovenMac && externalRuntime) throw new Error("Woven 使用内置运行时，请用 package:woven 打包。");
   if (externalRuntime) {
     const runtimeDir = join(projectDir, "build/desktop/runtime");
     copyFileSync(join(runtimeDir, "runtimeLauncher"), bunPath);
@@ -96,7 +99,7 @@ try {
   }
 
   const output = join(stagingDir, outputName);
-  const component = join(stagingDir, "toonflow.pkg");
+  const component = join(stagingDir, wovenMac ? `${woven.name}.pkg` : "toonflow.pkg");
   if (externalRuntime) {
     const scriptsDir = join(stagingDir, "scripts");
     mkdirSync(scriptsDir);
@@ -135,6 +138,15 @@ trap 'exit 2' HUP INT TERM
     await run(["/usr/bin/pkgbuild", "--root", applicationDir, "--component-plist", componentsPath, "--scripts", scriptsDir,
       "--identifier", desktopConfig.app.identifier, "--version", version, "--install-location", "/Applications",
       "--compression", "latest", "--min-os-version", "14.0", component]);
+  } else if (wovenMac) {
+    // 本机并存包放到单独的目录，安装器不能重定位到已有的同名应用。
+    const installDir = process.env.WOVEN_SIDE_BY_SIDE === "1" ? "/Applications/Woven 画布版" : "/Applications";
+    const plist = join(stagingDir, "components.plist");
+    writeAtomicSync(plist, JSON.stringify([{ RootRelativeBundlePath: appName, BundleIsRelocatable: false,
+      BundleIsVersionChecked: true, BundleOverwriteAction: "upgrade", BundleHasStrictIdentifier: true }]));
+    await run(["/usr/bin/plutil", "-convert", "xml1", plist]);
+    await run(["/usr/bin/pkgbuild", "--root", applicationDir, "--component-plist", plist,
+      "--install-location", installDir, "--identifier", woven.identifier, "--version", version, component]);
   } else {
     await run(["/usr/bin/pkgbuild", "--component", appPath, "--install-location", "/Applications",
       "--identifier", desktopConfig.app.identifier, "--version", version, component]);
@@ -144,6 +156,10 @@ trap 'exit 2' HUP INT TERM
   });
   const distribution = join(stagingDir, "distribution.xml");
   await run(["/usr/bin/productbuild", "--synthesize", "--package", component, distribution]);
+  if (wovenMac) {
+    const xml = await file(distribution).text();
+    writeAtomicSync(distribution, xml.replace(/<installer-gui-script\b[^>]*>/, `$&\n    <title>${woven.name}</title>`));
+  }
   // ACT: 直接使用系统 Installer 的继续、安装、完成向导，不再生成拖拽 DMG 或兼容脚本。
   const productArchive = join(stagingDir, "product.pkg");
   await run(["/usr/bin/productbuild", "--identifier", `${desktopConfig.app.identifier}.installer`, "--version", version,
