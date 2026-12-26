@@ -1,7 +1,7 @@
 <template>
   <div class="home" :class="{ sidebarCollapsed }" :inert="creating || opening || workspaceStore.projectLoadingVisible">
     <bg class="pageBackground" :scrollTop="backgroundScrollTop" :paused="settingsVisible" />
-    <homeAdvertisementCarousel class="topPromotion" :advertisements="advertisements.banners" placement="banner" :mode="advertisements.bannerMode" :interval="advertisements.bannerInterval" @activate="activateAdvertisement" />
+    <homeAdvertisementCarousel v-if="!wovenClient" class="topPromotion" :advertisements="advertisements.banners" placement="banner" :mode="advertisements.bannerMode" :interval="advertisements.bannerInterval" @activate="activateAdvertisement" />
     <aside id="homeSidebar" class="homeSidebar" aria-label="首页侧栏">
       <div class="sidebarHeader">
         <div class="sidebarBrand">
@@ -22,7 +22,7 @@
           <icon-library-photo :size="18" aria-hidden="true" />
           <span class="sidebarText">素材库</span>
         </button>
-        <button v-if="!publicWeb" class="sidebarItem" :class="{ active: activeSection === 'pluginMarket' }" type="button" :aria-current="activeSection === 'pluginMarket' ? 'page' : undefined" aria-label="插件市场" title="插件市场" @click="showSection('pluginMarket')">
+        <button v-if="!publicWeb && !wovenClient" class="sidebarItem" :class="{ active: activeSection === 'pluginMarket' }" type="button" :aria-current="activeSection === 'pluginMarket' ? 'page' : undefined" aria-label="插件市场" title="插件市场" @click="showSection('pluginMarket')">
           <icon-building-store :size="18" aria-hidden="true" />
           <span class="sidebarText">插件市场</span>
         </button>
@@ -44,14 +44,14 @@
         </template>
       </nav>
       <div class="sidebarFooter">
-        <homeAdvertisementCarousel class="sidebarPromotion" :advertisements="advertisements.sidebar" @activate="activateAdvertisement" />
+        <homeAdvertisementCarousel v-if="!wovenClient" class="sidebarPromotion" :advertisements="advertisements.sidebar" @activate="activateAdvertisement" />
         <homeAccount :collapsed="sidebarCollapsed" @openSettings="settingsVisible = true" @openAccount="settingsDialog?.openPanel('account')" @openUpdate="settingsDialog?.openPanel('about')" @openDeviceLink="mobileConnectVisible = true" />
       </div>
     </aside>
     <el-scrollbar v-show="activeSection !== 'assets'" ref="pageScroll" class="pageScroll" @scroll="backgroundScrollTop = $event.scrollTop">
       <div class="pageBody">
         <el-main class="pageContent">
-          <homePage v-show="activeSection === 'home'" :disabled="creating || opening" :loading="creating" @create="createProject" @open="openProject" @showSection="showSection" />
+          <homePage v-show="activeSection === 'home'" :disabled="creating || opening" :loading="creating" :communityAvailable @create="createProject" @open="openProject" @showSection="showSection" />
           <projectsPage v-show="activeSection === 'projects'" :disabled="creating || opening" :loading="creating || !!relocationPicker?.selecting" :showScenes="trumanAvailable" @create="createProject()" @open="openProject" @openScene="openScene" />
           <component v-if="pageActive && tenantPage" :is="tenantPage.component" :key="tenantPage.key" :inert="tenantPage.disabled"
             @openProject="openProject({ directory: $event, name: '' })">
@@ -60,7 +60,7 @@
             </template>
           </component>
           <explorePage v-if="communityAvailable" v-show="activeSection === 'explore'" :scrollElement="pageScroll?.wrapRef" />
-          <section v-if="!publicWeb && activeSection === 'pluginMarket'" class="marketPage" aria-labelledby="marketTitle">
+          <section v-if="!publicWeb && !wovenClient && activeSection === 'pluginMarket'" class="marketPage" aria-labelledby="marketTitle">
             <h2 id="marketTitle">插件市场</h2>
             <pluginMarket />
           </section>
@@ -88,7 +88,7 @@ import { IconHome, IconCompass, IconFolder, IconPuzzle } from "@tabler/icons-vue
 import { findNodeModel } from "@toonflow/nodes-scaffold/nodeAi";
 import type { HomeAdvertisement, HomeAdvertisements } from "@toonflow/contracts/channel";
 import { useWorkspaceStore, type Project } from "@/stores/workspace";
-import { brandLogo, brandName, currentUser, customLogo, publicWeb, site } from "@/stores/multiTenant";
+import { brandLogo, brandName, currentUser, customLogo, publicWeb, site, wovenClient } from "@/stores/multiTenant";
 import { missingModelHint, modelChoices, refreshModelChoices, settingsOpener } from "@/stores/settings";
 import useWorkspaceFiles, { createProject as createServerProject } from "@/lib/workspaceFiles";
 import http from "@/lib/http";
@@ -127,7 +127,7 @@ watch(tenantPage, (page, previous) => {
   if (previous && !page && activeSection.value === previous.key) showSection("home");
 });
 const tenantCommunity = useTenantFeature("home.community");
-const communityAvailable = computed(() => !publicWeb.value || tenantCommunity.value);
+const communityAvailable = computed(() => publicWeb.value ? tenantCommunity.value : !wovenClient.value);
 const scenePage = ref<InstanceType<typeof trumanMapPage>>();
 const sceneNode = useSceneNode(() => scenePage.value?.saveBeforeChange());
 const trumanAvailable = computed(() => !!sceneNode.value);
@@ -191,6 +191,7 @@ watch([creating, opening], ([creating, opening]) => {
   }
 }, { flush: "sync" });
 async function loadAdvertisements() {
+  if (wovenClient.value) return;
   // ACT: 默认读取后台配置；开发环境显式指定预览模式时才使用临时预览。
   const preview = router.currentRoute.value.query.advertisementPreview;
   if (import.meta.env.DEV && typeof preview === "string" && ["text", "image", "web", "carousel", "stack"].includes(preview)) {

@@ -50,7 +50,7 @@ import { useTenantFeature, useTenantItems } from "@/pages/multiTenant/tenantUi";
 import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
 import providerCostSettings from "./panels/mediaModel/providerCostSettings.vue";
 import { hasDesktopUpdate } from "@/stores/desktopUpdate";
-import { brandName, currentUser, publicWeb } from "@/stores/multiTenant";
+import { brandName, currentUser, publicWeb, wovenClient } from "@/stores/multiTenant";
 import http from "@/lib/http";
 import { isMobile } from "@/lib/platform";
 import {
@@ -87,9 +87,9 @@ const allSettingsPanels: SettingsPanel[] = [
   { id: "mediaModel", label: "媒体模型", icon: IconPhotoVideo, component: defineAsyncComponent(() => import("./panels/mediaModel/index.vue")) },
   {
     id: "pluginMarket",
-    label: "插件市场",
-    icon: IconBuildingStore,
-    groupLabel: "市场",
+    get label() { return wovenClient.value ? translate("插件管理") : translate("插件市场"); },
+    icon: wovenClient.value ? IconPuzzle : IconBuildingStore,
+    groupLabel: wovenClient.value ? "插件" : "市场",
     component: defineAsyncComponent(() => import("./panels/pluginMarket/index.vue")),
   },
   { id: "mcp", label: "MCP", icon: IconPlugConnected, groupLabel: "通讯", component: defineAsyncComponent(() => import("./panels/mcp/index.vue")) },

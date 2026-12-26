@@ -7,7 +7,7 @@
             {{ label }}
           </button>
         </nav>
-        <div class="marketLinks">
+        <div v-if="!wovenClient" class="marketLinks">
           <el-button v-if="!publicWeb" tag="a" href="https://api.toonflow.net/console/plugIn" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconExternalLink">
             网页版市场
           </el-button>
@@ -24,7 +24,7 @@
         </form>
         <div class="marketActions">
           <el-button
-            v-if="!publicWeb"
+            v-if="marketAvailable"
             size="small"
             type="primary"
             plain
@@ -52,7 +52,7 @@
           </button>
           <button
             v-for="(category, type) in pluginTypes"
-            v-show="!adminPlugins || type !== 'agent' || agentMarketEnabled"
+            v-show="marketAvailable || type !== 'agent' || agentMarketEnabled"
             :key="type"
             class="filterButton"
             type="button"
@@ -65,7 +65,7 @@
           </button>
         </div>
         <div class="filterOptions">
-          <div v-if="!publicWeb" class="personalFilters" role="group" aria-label="我的插件">
+          <div v-if="marketAvailable" class="personalFilters" role="group" aria-label="我的插件">
             <button class="filterButton" type="button" :aria-pressed="selectedType === 'collection'" @click="selectedType = 'collection'">收藏</button>
             <button class="filterButton" type="button" :aria-pressed="selectedType === 'my'" @click="selectedType = 'my'">我的</button>
           </div>
@@ -376,7 +376,7 @@ import { computed, defineAsyncComponent, markRaw, onMounted, onBeforeUnmount, re
 import { IconBox, IconBook, IconTool, IconFileText, IconExternalLink, IconSparkles2, IconUpload, IconCloudUpload, IconShare, IconStar, IconStarFilled, IconLink, IconSettings, IconCopy } from "@tabler/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { toonflowAccountToken } from "@/stores/settings";
-import { currentUser, publicWeb } from "@/stores/multiTenant";
+import { currentUser, publicWeb, wovenClient } from "@/stores/multiTenant";
 import http from "@/lib/http";
 import videoPlayer from "@/components/videoPlayer.vue";
 import type { Plugin as MarketPlugin } from "@toonflow/contracts/channel";
@@ -413,12 +413,17 @@ const tabs = {
   get localModels() { return translate("本地模型"); },
 } as const;
 const adminPlugins = computed(() => publicWeb.value && currentUser.value?.role === "admin");
-const visibleTabs = computed(() => !publicWeb.value ? tabs : adminPlugins.value
-  ? { installed: tabs.installed, localModels: tabs.localModels } : { installed: tabs.installed });
-const activeTab = ref<keyof typeof tabs>(publicWeb.value ? "installed" : "discover");
-const accountToken = computed(() => toonflowAccountToken.value);
+const marketAvailable = computed(() => !publicWeb.value && !wovenClient.value);
+const visibleTabs = computed(() => {
+  if (wovenClient.value) return { installed: tabs.installed, mcp: tabs.mcp, ffmpeg: tabs.ffmpeg, localModels: tabs.localModels };
+  if (!publicWeb.value) return tabs;
+  return adminPlugins.value ? { installed: tabs.installed, localModels: tabs.localModels } : { installed: tabs.installed };
+});
+const activeTab = ref<keyof typeof tabs>(marketAvailable.value ? "discover" : "installed");
+// 已安装列表也会查询市场中的同名插件，关闭市场后不发送这些查询。
+const accountToken = computed(() => marketAvailable.value ? toonflowAccountToken.value : "");
 const canInstall = computed(() => !publicWeb.value || currentUser.value?.role === "admin");
-const isMarketTab = computed(() => activeTab.value === "discover");
+const isMarketTab = computed(() => marketAvailable.value && activeTab.value === "discover");
 const marketPage = ref(1);
 const marketPageSize = 20;
 const marketTotal = ref(0);

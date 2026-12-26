@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { lstat, readdir, unlink } from "@toonflow/file";
 import type { Request, Response, NextFunction } from "express";
 import buildRoute from "@/core";
-import { errorFromCause } from "@/lib/responseFormat";
+import { error, errorFromCause } from "@/lib/responseFormat";
 import desktopRequest from "@/lib/desktop";
 import { getRuntimePlatform } from "@/lib/platform";
 import initializePlugins from "@/utils/plugins/initialize";
@@ -139,6 +139,12 @@ export async function createApp({
   }
   app.use(cors());
   app.use(languageRequest);
+  if (getRuntimePlatform().wovenClient) {
+    // 只关闭线上市场、探索和首页广告。账号、模型与本地插件使用各自的路由。
+    app.use(["/api/channel/plugin", /^\/api\/channel\/community\/(?:getAdvertisements|(?:get|upload)Explore\w*)\/?$/i], (_req, res) => {
+      res.status(404).json(error("当前版本未提供此功能", null, 404));
+    });
+  }
   const { multiTenantAccess, prepareMultiTenant, moduleParser, moduleHandler } = await import("@/utils/multiTenant/runtime");
   app.locals.multiTenant.close = await prepareMultiTenant(webRoot);
   await deploymentInitialized();

@@ -158,7 +158,7 @@ async function start() {
       splash?.close();
       return;
     }
-    setRuntimeHost("desktop");
+    setRuntimeHost(wovenMac && startup.mode === "standalone" ? "wovenDesktop" : "desktop");
     const { createApp } = await import("@toonflow/server/app");
     const { closeBrowsers } = await import("@toonflow/server/browser");
     if (typeof hash !== "string" || !hash) throw new Error(t`应用构建标识缺失，无法同步内置插件`);

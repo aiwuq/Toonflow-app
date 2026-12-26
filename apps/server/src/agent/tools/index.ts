@@ -215,7 +215,7 @@ const multiTenantBlockedTools = new Set(["pluginDeveloper", "browser", "webFetch
 
 export async function createAgentTools(cwd: string, canvas?: CanvasContext, question?: QuestionContext, includeMcp = true): Promise<ToolDefinition[]> {
   // 多租户下插件由管理员在插件市场统一安装，对话里不提供“自己装插件”的工具，也不接外部 MCP 服务。
-  const tools = isMultiTenantEnabled() ? [] : createPluginMarketTools(question);
+  const tools = isMultiTenantEnabled() || getRuntimePlatform().wovenClient ? [] : createPluginMarketTools(question);
   const context = createAgentToolContext(cwd, {}, canvas, question);
   type Source = { kind: "node" | "tool" | "mcp"; name: string; revision: string; loadError?: string };
   const batches: { source: Source; definitions: ToolDefinition[] }[] = [];

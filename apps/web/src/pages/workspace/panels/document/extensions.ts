@@ -3,6 +3,7 @@ import * as vue from "vue";
 import * as elementPlus from "element-plus";
 import * as i18n from "@toonflow/i18n/vue";
 import { saveSettings, settings } from "@/stores/settings";
+import { clientText } from "@/stores/multiTenant";
 import { defineExt, type ExtDefinition, type ExtResource } from "@toonflow/ext-scaffold/runtime";
 
 export type InstalledExtension = Omit<ExtDefinition, "load"> & { name: string; enabled: boolean; url: string; version: string; revision?: string; loadError?: string; config?: Record<string, unknown> };
@@ -204,6 +205,6 @@ import.meta.hot?.dispose(() => {
 
 export async function resolveExtension(resource: ExtResource, id: string): Promise<ExtDefinition> {
   const extension = (await extensionCandidates(resource)).find(extension => extension.id === id);
-  if (!extension) throw new Error(`尚未启用支持此文件的扩展，请到插件市场安装或启用：${resource.label}`);
+  if (!extension) throw new Error(`${clientText("尚未启用支持此文件的扩展，请到插件市场安装或启用")}：${resource.label}`);
   return defineExt({ ...extension, load: async () => (await loadExtension(extension)).load() });
 }

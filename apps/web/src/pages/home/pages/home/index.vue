@@ -85,7 +85,7 @@ import projectLaunchCard from "../projects/projectLaunchCard.vue";
 import exploreCard from "../explore/exploreCard.vue";
 import exploreDetail from "../explore/exploreDetail.vue";
 
-const props = defineProps<{ disabled: boolean; loading: boolean }>();
+const props = defineProps<{ disabled: boolean; loading: boolean; communityAvailable: boolean }>();
 const emit = defineEmits<{
   // 新建项目卡片不传请求，由外壳选择文件夹新建或打开。
   create: [request?: { directory: string; prompt: string; attachments: AgentAttachment[]; model: string; reasoningEffort: string }];
@@ -96,7 +96,6 @@ const workspaceStore = useWorkspaceStore();
 const pageLifetime = new AbortController();
 const recentProjects = computed(() => workspaceStore.recentProjects.slice(0, 3));
 const exploreProjects = shallowRef<ExploreProject[]>([]);
-const tenantCommunity = useTenantFeature("home.community");
 const agentPanel = useTenantFeature("agent.panel");
 const modelCatalog = useTenantFeature("models.catalog");
 const agentAvailable = computed(() => !publicWeb.value || agentPanel.value && modelCatalog.value);
@@ -137,7 +136,7 @@ onActivated(() => { shown.value = true; });
 onDeactivated(() => { shown.value = false; });
 
 onMounted(() => {
-  watch(() => !publicWeb.value || tenantCommunity.value, (available, _, onCleanup) => {
+  watch(() => props.communityAvailable, (available, _, onCleanup) => {
     exploreProjects.value = [];
     selectedProjectId.value = "";
     if (!available) return;

@@ -33,7 +33,7 @@ export const customLogo = computed(() => wovenClient.value || !!site.value.logoU
 // 仅供明确指向本机应用的界面文案使用，保留原有译文，账号、模型和远端服务仍标明提供方。
 export function clientText(message: string) {
   const label = translate(message);
-  return wovenClient.value ? label.replaceAll("Toonflow", woven.name) : label;
+  return wovenClient.value ? label.replaceAll("Toonflow", woven.name).replaceAll("插件市场", "插件管理") : label;
 }
 
 export function applySite(value: SiteInfo) {

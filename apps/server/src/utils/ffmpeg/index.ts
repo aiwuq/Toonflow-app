@@ -44,7 +44,10 @@ export async function prepareWorkspaceFfmpeg(signal?: AbortSignal) {
   if (!tools.ffmpeg.path || tools.ffmpeg.error || !tools.ffprobe.path || tools.ffprobe.error) {
     if (isEnabled()) throw Object.assign(new Error("站点的 FFmpeg 或 FFprobe 不可用，请联系管理员"), { status: 424, code: "FFMPEG_REQUIRED" });
     for (const listener of requiredListeners) listener();
-    throw Object.assign(new Error("当前操作需要 FFmpeg，请在插件市场下载安装或配置可用版本后重试。"), {
+    const message = getRuntimePlatform().wovenClient
+      ? "当前操作需要 FFmpeg，请在设置的插件管理中安装或配置可用版本后重试。"
+      : "当前操作需要 FFmpeg，请在插件市场下载安装或配置可用版本后重试。";
+    throw Object.assign(new Error(message), {
       name: "FfmpegRequiredError", code: "FFMPEG_REQUIRED", status: 424,
     });
   }
