@@ -19,8 +19,9 @@
         </el-button>
       </div>
       <div v-else class="welcomeContent">
-        <h1 id="welcomeTitle">快速开始</h1>
-        <p class="description">登录 Toonflow 即可免配置快速开始，直接开启创作。</p>
+        <h1 id="welcomeTitle">{{ wovenClient ? "欢迎使用 Woven" : "快速开始" }}</h1>
+        <p v-if="wovenClient" class="description">使用 Toonflow 账号登录，或配置第三方模型。</p>
+        <p v-else class="description">登录 Toonflow 即可免配置快速开始，直接开启创作。</p>
         <accountPanel v-if="!loggedIn" class="accountContent" @loggedIn="startWithAccount" />
         <el-button v-else class="startButton" type="primary" :loading="saving" @click="completeSetup">开始使用</el-button>
         <div class="secondaryActions">
@@ -37,14 +38,15 @@
 
       <footer class="pageFooter">
         <el-button class="deviceLink" size="small" :icon="IconDevices" @click="mobileConnectVisible = true">{{ mobileConnectionLabel }}</el-button>
-        <p>© {{ new Date().getFullYear() }} Toonflow · 保留所有权利。</p>
+        <p v-if="!wovenClient">© {{ new Date().getFullYear() }} Toonflow · 保留所有权利。</p>
       </footer>
     </section>
     <div class="artPanel" aria-hidden="true">
       <bg class="artBg" />
       <div class="artBrand">
-        <span class="artLogo" v-html="logoSvg" />
-        <span class="artName">Toonflow</span>
+        <img v-if="wovenClient" class="artLogo" :src="brandLogo" alt="" />
+        <span v-else class="artLogo" v-html="logoSvg" />
+        <span class="artName">{{ brandName }}</span>
       </div>
     </div>
     <mobileConnect v-model="mobileConnectVisible" />
@@ -57,7 +59,7 @@ import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { IconArrowLeft, IconDevices } from "@tabler/icons-vue";
 import { customProviders, toonflowAccountToken } from "@/stores/settings";
-import { publicWeb } from "@/stores/multiTenant";
+import { brandLogo, brandName, publicWeb, wovenClient } from "@/stores/multiTenant";
 import { useHelloStore } from "@/stores/hello";
 import anonymousData from "@/lib/anonymousData";
 import logoSvg from "@toonflow/assets/logo.svg?raw";

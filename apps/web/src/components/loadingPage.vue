@@ -1,11 +1,14 @@
 <template>
   <teleport to="body">
     <div v-if="visible" class="loadingPage" role="status" aria-label="正在加载项目">
-      <div class="logoWrap" :class="{ drawn, filling }" aria-hidden="true">
-        <div class="logoOutline" @animationend="finishDrawing">
+      <div class="logoWrap" :class="{ drawn, filling, wovenClient }" aria-hidden="true">
+        <div v-if="wovenClient" class="logoOutline" @animationend.self="finishDrawing">
+          <img class="logoPulse" :src="brandLogo" alt="" />
+        </div>
+        <div v-else class="logoOutline" @animationend="finishDrawing">
           <div ref="logoElement" class="logoPulse" v-html="logoSvg" />
         </div>
-        <img class="logoFill" :src="logoUrl" alt="" @animationend="finishFilling" />
+        <img class="logoFill" :src="wovenClient ? brandLogo : logoUrl" alt="" @animationend="finishFilling" />
       </div>
     </div>
   </teleport>
@@ -15,6 +18,7 @@
 import { onBeforeUnmount, ref, watch } from "vue";
 import logoRaw from "@toonflow/assets/logo.svg?raw";
 import logoUrl from "@toonflow/assets/logo.svg";
+import { brandLogo, wovenClient } from "@/stores/multiTenant";
 
 const props = defineProps<{ active: boolean }>();
 const visible = defineModel<boolean>("visible", { default: false });
@@ -60,7 +64,7 @@ watch([() => props.active, reducedMotion], ([active, reducedMotion]) => {
 }, { immediate: true });
 
 function finishDrawing(event: AnimationEvent) {
-  if (event.target !== logoElement.value?.querySelector("path:last-of-type")) return;
+  if (!wovenClient.value && event.target !== logoElement.value?.querySelector("path:last-of-type")) return;
   drawn.value = true;
   if (!props.active) filling.value = true;
 }
@@ -99,7 +103,8 @@ function finishFilling() {
     transform: translate(-50%, -50%);
 
     // 先沿轮廓投出黑色阴影再整体反相，暗色主题下即为亮色边缘辉光；描边与填充共用。
-    .dark & { filter: drop-shadow(0 0 3px rgb(0 0 0 / 60%)) invert(1); }
+    .dark &:not(.wovenClient) { filter: drop-shadow(0 0 3px rgb(0 0 0 / 60%)) invert(1); }
+    &.wovenClient .logoPulse { display: block; width: 100%; height: 100%; }
 
     .logoOutline {
       width: 100%;

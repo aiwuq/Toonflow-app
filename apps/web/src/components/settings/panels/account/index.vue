@@ -97,8 +97,9 @@
         <header class="authHeader">
           <div class="authLogo"><img :src="logoUrl" alt="Toonflow" /></div>
           <div class="authInfo">
-            <h3>Toonflow</h3>
-            <p>登录后直接使用 Toonflow</p>
+            <h3>{{ wovenClient ? "Toonflow 账号" : "Toonflow" }}</h3>
+            <p v-if="wovenClient">登录后可使用 Toonflow 的模型和账户余额。</p>
+            <p v-else>登录后直接使用 Toonflow</p>
           </div>
           <el-segmented v-model="authTab" class="authTabs" :options="authOptions" :disabled="submitting" block aria-label="登录或注册" />
         </header>
@@ -156,6 +157,7 @@ import { ElMessage } from "element-plus";
 import { translate } from "@toonflow/i18n/vue";
 import { IconChartBar, IconCreditCard, IconExternalLink, IconGift, IconLogout, IconRefresh, IconWallet } from "@tabler/icons-vue";
 import logoUrl from "@toonflow/assets/logo.svg";
+import { wovenClient } from "@/stores/multiTenant";
 import type { Captcha, Login, PreviewData, UsageStatistics } from "@toonflow/contracts/channel";
 import http from "@/lib/http";
 import { refreshToonflowProvider, saveSettings, settings, toonflowProviderError, toonflowProviderLoading } from "@/stores/settings";

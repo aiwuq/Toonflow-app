@@ -8,7 +8,8 @@
           aria-label="匿名使用统计"
           @change="(value) => settings.privacy = { ...privacySettings, dataCollectionEnabled: value === true }" />
       </div>
-      <p class="description">帮助我们了解常用功能，改进使用体验。默认开启，可随时关闭。</p>
+      <p v-if="wovenClient" class="description">匿名使用统计发送至 Toonflow 官方服务。默认开启，可随时关闭。</p>
+      <p v-else class="description">帮助我们了解常用功能，改进使用体验。默认开启，可随时关闭。</p>
     </section>
 
     <section class="settingSection" aria-labelledby="metricsTitle">
@@ -33,6 +34,7 @@
 import { translate } from "@toonflow/i18n/vue";
 
 import { privacySettings, settings } from "@/stores/settings";
+import { wovenClient } from "@/stores/multiTenant";
 
 const metrics = [
   { get label() { return translate("使用与回访"); }, get description() { return translate("随机匿名标识、访问次数与时间"); } },

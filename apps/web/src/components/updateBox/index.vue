@@ -23,7 +23,7 @@
         </svg>
         <div class="versionInfo">
           <div class="releaseIdentity">
-            <h2 :id="titleId">更新说明</h2><span dir="ltr">Toonflow v{{ version }}</span>
+            <h2 :id="titleId">更新说明</h2><span dir="ltr">{{ brandName }} v{{ version }}</span>
           </div>
           <div class="buildInfo"><span>构建代码</span><code dir="ltr">{{ buildCode }}</code></div>
         </div>
@@ -37,14 +37,14 @@
         <section v-for="section in category.sections" :key="section.title ?? category.title" class="releaseSection">
           <h4 v-if="section.title">{{ translate(section.title) }}</h4>
           <p v-if="section.text">
-            <template v-for="(part, index) in translate(section.text).split(commandPattern)" :key="index"><code v-if="index % 2" dir="ltr">{{ part }}</code><template v-else>{{ part }}</template></template>
+            <template v-for="(part, index) in (section.mentionsClient ? clientText : translate)(section.text).split(commandPattern)" :key="index"><code v-if="index % 2" dir="ltr">{{ part }}</code><template v-else>{{ part }}</template></template>
           </p>
           <div v-if="section.images" class="releaseImages">
             <img v-for="image in section.images" :key="image.src" :src="image.src" :alt="translate(image.alt)" decoding="async" />
           </div>
           <ul v-if="section.items" class="noteList">
             <li v-for="item in section.items" :key="item">
-              <template v-for="(part, index) in translate(item).split(commandPattern)" :key="index"><code v-if="index % 2" dir="ltr">{{ part }}</code><template v-else>{{ part }}</template></template>
+              <template v-for="(part, index) in (section.mentionsClient ? clientText : translate)(item).split(commandPattern)" :key="index"><code v-if="index % 2" dir="ltr">{{ part }}</code><template v-else>{{ part }}</template></template>
             </li>
           </ul>
         </section>
@@ -60,6 +60,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { translate } from "@toonflow/i18n/vue";
+import { brandName, clientText } from "@/stores/multiTenant";
 import { releaseCategories, releaseIntro } from "./updateNotes";
 
 const visible = defineModel<boolean>({ default: false });

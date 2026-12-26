@@ -1,11 +1,12 @@
 <template>
   <div class="about">
     <div class="brand">
-      <div class="brandMark"><img class="brandLogo" :src="logoUrl" alt="Toonflow Logo" /></div>
+      <div class="brandMark"><img class="brandLogo" :class="{ wovenClient }" :src="wovenClient ? brandLogo : logoUrl" alt="" /></div>
       <div class="brandInfo">
-        <h3>Toonflow</h3>
+        <h3>{{ wovenClient ? woven.name : "Toonflow" }}</h3>
         <div class="brandMeta">
           <span v-if="currentVersion">v{{ currentVersion }}</span>
+          <span v-if="wovenClient">构建 {{ woven.build }} · 基于 Toonflow</span>
           <el-tag v-if="clientBuild?.channel || snapshot?.channel" type="info" size="small" round>{{ clientBuild?.channel || snapshot?.channel }}</el-tag>
         </div>
       </div>
@@ -42,8 +43,8 @@
         </div>
       </div>
       <div v-if="isLocalDesktop" class="autoUpdateSetting">
-        <span>自动更新</span>
-        <el-switch :modelValue="desktopAutoUpdate" size="small" :loading="autoUpdateSaving" :disabled="!actualPlatform.isLocalDesktop" aria-label="自动更新" @change="(value) => saveAutoUpdate(value === true)" />
+        <span>{{ autoUpdateLabel }}</span>
+        <el-switch :modelValue="desktopAutoUpdate" size="small" :loading="autoUpdateSaving" :disabled="!actualPlatform.isLocalDesktop" :aria-label="autoUpdateLabel" @change="(value) => saveAutoUpdate(value === true)" />
       </div>
       <div v-if="!isMobile && snapshot?.hash" class="buildInfo">
         <span>构建标识</span>
@@ -62,7 +63,7 @@
       <a class="repositoryLink" :href="repositoryUrl" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库：HBAI-Ltd/Toonflow-app">
         <icon-brand-github class="repositoryIcon" :size="22" aria-hidden="true" />
         <div class="repositoryInfo">
-          <span class="repositoryTitle">GitHub 仓库</span>
+          <span class="repositoryTitle"><template v-if="wovenClient">Toonflow </template>GitHub 仓库</span>
         </div>
         <icon-external-link class="externalIcon" :size="16" aria-hidden="true" />
       </a>
@@ -72,7 +73,7 @@
       <div class="cardHeader">
         <div class="cardLabel">
           <icon-brand-wechat :size="20" aria-hidden="true" />
-          <span>微信交流群</span>
+          <span><template v-if="wovenClient">Toonflow </template>微信交流群</span>
         </div>
         <el-popover trigger="click" placement="top" title="微信扫码加群或洽谈商务合作" :width="236">
           <template #reference>
@@ -217,7 +218,8 @@
 import { translate, t } from "@toonflow/i18n/vue";
 
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from "vue";
-import { publicWeb } from "@/stores/multiTenant";
+import { brandLogo, publicWeb, wovenClient } from "@/stores/multiTenant";
+import { woven } from "../../../../../../../woven";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 import { actualPlatform, isMobile, isLocalDesktop, isRemoteConnection } from "@/lib/platform";
@@ -254,6 +256,8 @@ import {
 const messageMarkdown = defineAsyncComponent(() => import("@/components/messageMarkdown.vue"));
 const privacy = defineAsyncComponent(() => import("./privacy.vue"));
 const repositoryUrl = "https://github.com/HBAI-Ltd/Toonflow-app";
+const autoUpdateLabel = computed(() => wovenClient.value && updateSource.value !== "custom"
+  ? translate("自动检查 Toonflow 新版本") : translate("自动更新"));
 // 仓库、交流群、赞助商都是 Toonflow 官方的；多租户站点有自己的名称与标识，不显示这些卡片。
 const communityUrl = "https://work.weixin.qq.com/u/vc66e4c7f8432af0d8?v=5.0.13.84802&bb=c03c3ad130";
 const clientBuild = ref<{ version: string; channel: string }>();
@@ -289,12 +293,14 @@ const resultMessage = computed(() => {
   if (checking.value) return translate("正在获取最新版本信息…");
   if (action.value === "read") return translate("正在确认客户端的更新状态，请稍候…");
   if (snapshot.value?.usesSystemInstaller && (action.value === "apply" || snapshot.value.updateReady)) {
-    return translate("打开安装器后，请保存工作并退出 Toonflow。安装完成后重新打开应用。");
+    return wovenClient.value ? translate("打开安装器后，请保存工作并退出 Woven。安装完成后重新打开应用。")
+      : translate("打开安装器后，请保存工作并退出 Toonflow。安装完成后重新打开应用。");
   }
   if (action.value === "apply") return translate("客户端即将关闭，更新完成后会自动重新打开。");
   if (working.value) return translate("正在下载并校验更新包，可以关闭此弹窗继续使用。");
   if (snapshot.value?.updateReady) return translate("点击“重启并更新”安装新版本，请先完成正在进行的任务。");
   if (!snapshot.value?.updateAvailable) return t`当前已是最新版本 v${currentVersion.value}`;
+  if (wovenClient.value && !snapshot.value.canUpdate) return t`Toonflow 已发布 v${snapshot.value.latestVersion}。请等待 Woven 同步后再升级。`;
   if (snapshot.value.usesSystemInstaller) return translate("下载完成后，可通过系统安装器更新。");
   return snapshot.value.canUpdate ? translate("有新的版本可用，下载完成后可重启更新。") : translate("当前客户端不支持应用内更新，请下载安装包。");
 });
@@ -417,7 +423,7 @@ async function runUpdate(nextAction: "read" | "check" | "download" | "apply") {
         height: 42px;
         object-fit: contain;
 
-        .dark & {
+        .dark &:not(.wovenClient) {
           filter: invert(1);
         }
       }

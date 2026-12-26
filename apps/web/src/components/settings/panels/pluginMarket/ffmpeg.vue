@@ -67,13 +67,13 @@
               <el-option label="使用下载版" value="download" />
               <el-option label="使用系统安装版" value="system" />
             </el-select>
-            <p class="description">{{ modeDescriptions[config.mode] }}</p>
+            <p class="description">{{ clientText(modeDescriptions[config.mode]) }}</p>
           </el-form-item>
         </el-form>
         <template v-if="status">
           <p class="description">运行环境：{{ status.platform }} / {{ status.arch }}</p>
           <p class="description">下载版本：{{ status.version }} · {{ status.target }}</p>
-          <p class="description">保存在当前 Toonflow 服务的数据目录，下载后自动复用。</p>
+          <p class="description">{{ clientText("保存在当前 Toonflow 服务的数据目录，下载后自动复用。") }}</p>
           <code class="toolPath">{{ status.directory }}</code>
           <div v-for="name in toolNames" :key="name" class="toolInfo">
             <strong>{{ name }}</strong>
@@ -91,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import { clientText } from "@/stores/multiTenant";
 import { translate } from "@toonflow/i18n/vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import axios from "axios";

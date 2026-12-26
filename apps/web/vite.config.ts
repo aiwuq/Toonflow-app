@@ -7,13 +7,17 @@ import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
 import { appVersion } from "../../appVersion.ts";
 import postcssConfig from "../../postcss.config.ts";
 import { i18nPlugin } from "@toonflow/i18n/vite";
+import { readFileSync } from "@toonflow/file";
+import { woven } from "../../woven.ts";
 
 const serverOrigin = `http://127.0.0.1:${process.env.TOONFLOW_SERVER_PORT || 3000}`;
+const wovenMac = process.platform === "darwin" && process.env.WOVEN_MAC === "1";
 
 export default defineConfig(({ command }) => ({
   css: { postcss: postcssConfig },
   define: {
     "import.meta.env.appVersion": JSON.stringify(appVersion),
+    "import.meta.env.wovenMac": JSON.stringify(wovenMac),
   },
   server: {
     proxy: {
@@ -41,6 +45,16 @@ export default defineConfig(({ command }) => ({
     emptyOutDir: true,
   },
   plugins: [
+    wovenMac && {
+      name: "wovenMacBrand",
+      transformIndexHtml(html) {
+        return html.replace("<title>Toonflow</title>", `<title>${woven.name}</title>\n    <link id="siteIcon" rel="icon" href="/woven.png" />`);
+      },
+      generateBundle() {
+        this.emitFile({ type: "asset", fileName: "woven.png",
+          source: readFileSync(fileURLToPath(new URL("../../build/woven/woven.iconset/icon_256x256.png", import.meta.url))) });
+      },
+    },
     {
       name: "externalDependencySourcemaps",
       apply: "serve",

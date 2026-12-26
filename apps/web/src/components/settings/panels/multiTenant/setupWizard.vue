@@ -21,7 +21,7 @@
             <p class="hint">选一台能保持开机的主机。你和小伙伴都用浏览器访问站点。</p>
             <setupChoices v-model="target" :label="current.question" :busy="busy" :options="[
               { value: 'here', title: translate('这台电脑'), icon: IconDeviceLaptop,
-                hint: localSystem === 'linux' ? translate('直接在这里开启，或生成 Docker 启动文件。') : translate('使用当前安装的 Toonflow，保存设置后重启生效。') },
+                hint: localSystem === 'linux' ? translate('直接在这里开启，或生成 Docker 启动文件。') : clientText('使用当前安装的 Toonflow，保存设置后重启生效。') },
               { value: 'other', title: translate('另一台电脑'), hint: translate('到那台 Windows、Mac 或 Linux 电脑上安装并打开 Toonflow。'), icon: IconDeviceDesktop },
               { value: 'server', title: translate('远程 Linux 服务器'), hint: translate('选择服务器能访问的下载源，生成启动命令或文件。'), icon: IconServer },
             ]" />
@@ -49,10 +49,10 @@
             <p v-else class="networkNote">请在主机和路由器上限制访问范围。选择局域网不会自动修改防火墙。</p>
           </template>
           <template v-else-if="current.key === 'environment'">
-            <p class="hint">{{ target === 'here' ? '已经打开 Toonflow，可以直接使用当前环境。' : '选好环境后，可以复制启动命令或下载启动文件。' }}</p>
+            <p class="hint">{{ target === 'here' ? clientText('已经打开 Toonflow，可以直接使用当前环境。') : '选好环境后，可以复制启动命令或下载启动文件。' }}</p>
             <setupChoices v-model="environment" :label="current.question" :busy="busy" :options="[
               { value: 'direct', title: translate('直接运行'), icon: target === 'server' ? IconTerminal2 : IconDeviceDesktop,
-                hint: target === 'here' ? translate('保存设置并重启 Toonflow 后生效。') : translate('在 Linux 终端安装并启动服务。') },
+                hint: target === 'here' ? clientText('保存设置并重启 Toonflow 后生效。') : translate('在 Linux 终端安装并启动服务。') },
               { value: 'docker', title: translate('使用 Docker'), hint: translate('在容器里运行服务，数据保存在独立的数据卷中。'), icon: IconBrandDocker },
             ]" />
           </template>
@@ -143,6 +143,7 @@
 </template>
 
 <script setup lang="ts">
+import { brandName, clientText } from "@/stores/multiTenant";
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch, type Component } from "vue";
 import { IconArrowLeft, IconArrowRight, IconChevronRight, IconInfoCircle, IconClock, IconDatabase,
   IconDownload, IconFileText, IconFolders, IconPalette, IconPlugConnected, IconSparkles, IconDeviceLaptop, IconDeviceDesktop,
@@ -192,7 +193,7 @@ const planning = computed(() => target.value !== "here" || environment.value ===
 const modules = host.prompts.map(prompt => ({ ...prompt, key: "module:" + prompt.slot, icon: icons.get(prompt.icon ?? "") ?? IconSparkles, prompt }));
 const steps = computed<Step[]>(() => {
   const list: Step[] = [
-    { key: "target", label: translate("主机"), question: translate("用哪台电脑运行 Toonflow？"), icon: IconDeviceDesktop },
+    { key: "target", label: translate("主机"), question: clientText("用哪台电脑运行 Toonflow？"), icon: IconDeviceDesktop },
   ];
   if (target.value === "other") {
     list.push({ key: "other", label: translate("前往另一台电脑"), question: translate("在另一台电脑上开启多租户") });
@@ -341,7 +342,7 @@ async function downloadInfo() {
     const local = "http://127.0.0.1:" + port;
     const lan = addresses.filter(url => url !== local);
     const lines = [
-      "Toonflow · " + translate("多租户登录信息"), "",
+      brandName.value + " · " + translate("多租户登录信息"), "",
       translate("后台入口（仅管理员使用）"),
       translate("本机访问") + "   " + local + adminPath,
       ...lan.map(url => translate("局域网访问") + "   " + url + adminPath),

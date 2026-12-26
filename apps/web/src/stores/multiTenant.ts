@@ -3,6 +3,8 @@ import { platformNameKey } from "@toonflow/node-shared/groupNodeModels";
 import type { UserIdentity, UserSession } from "@toonflow/multi-tenant-scaffold/member/types";
 import type { SiteInfo } from "@toonflow/multi-tenant-scaffold/admin/types";
 import defaultLogo from "@toonflow/assets/logo.svg";
+import { translate } from "@toonflow/i18n/vue";
+import { woven } from "../../../../woven";
 
 // 会话接口的内容：账号与运行模式由基座给出，其余由各模块各出各的，哪个模块没装就没有对应的那一项
 // （例如站点信息、维护状态与内容来源）。单机模式下都没有。
@@ -19,12 +21,20 @@ export const cloudStorage = ref(false);
 export const site = ref<SiteInfo>({ name: "", logoUrl: "", announcement: "", loginImageUrl: "" });
 // 成员包根据本站会话中自己提供的字段决定当前可用操作。宿主不解析业务来源。
 export const memberSession = shallowRef<UserSession>();
-export const brandName = computed(() => site.value.name || "Toonflow");
+// 画布版只替换单机客户端的默认品牌，站点名称和官方服务标识保持原样。
+export const wovenClient = computed(() => !!import.meta.env.wovenMac && !publicWeb.value);
+export const brandName = computed(() => site.value.name || (wovenClient.value ? woven.name : "Toonflow"));
 // 节点读不到这里的 store：多租户时站点名称经全局键交给节点（平台模型的分组名、费用提醒标题、空模型提示），单机为空。
 (globalThis as { [platformNameKey]?: Readonly<Ref<string>> })[platformNameKey] = computed(() => publicWeb.value ? brandName.value : "");
-export const brandLogo = computed(() => site.value.logoUrl || defaultLogo);
+export const brandLogo = computed(() => site.value.logoUrl || (wovenClient.value ? "/woven.png" : defaultLogo));
 // 默认标识是单色图形，深色主题下由样式反色；自定义标识按原样显示。
-export const customLogo = computed(() => !!site.value.logoUrl);
+export const customLogo = computed(() => wovenClient.value || !!site.value.logoUrl);
+
+// 仅供明确指向本机应用的界面文案使用，保留原有译文，账号、模型和远端服务仍标明提供方。
+export function clientText(message: string) {
+  const label = translate(message);
+  return wovenClient.value ? label.replaceAll("Toonflow", woven.name) : label;
+}
 
 export function applySite(value: SiteInfo) {
   site.value = value;

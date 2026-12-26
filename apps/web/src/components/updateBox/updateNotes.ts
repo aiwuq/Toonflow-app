@@ -21,6 +21,7 @@ import shortcutGuideImage from "./images/shortcutGuide.webp";
 import storageImage from "./images/storage.webp";
 
 type ReleaseSection = {
+  mentionsClient?: boolean;
   title?: string;
   text?: string;
   images?: { src: string; alt: string }[];
@@ -37,6 +38,7 @@ export const releaseCategories = markMessages<ReleaseCategory[]>([
     sections: [
       {
         title: "断网刷新后恢复画布草稿",
+        mentionsClient: true,
         text: "网络恢复后，在原标签页重新打开同一张画布，Toonflow 会尝试恢复并保存节点、连线、布局和生成提示词等修改。",
         items: [
           "如果画布已在其他窗口或设备上更新，系统会提示你并打开新版，避免旧草稿覆盖新内容。",
@@ -180,6 +182,7 @@ export const releaseCategories = markMessages<ReleaseCategory[]>([
       },
       {
         title: "跟着向导搭建站点",
+        mentionsClient: true,
         text: "在「设置 → 多租户能力」里点「开启多租户」，选择主机、访问方式、数据库和文件存储。向导里的网络示意图会跟着你的选择更新。",
         items: [
           "选「这台电脑」直接运行时，可以用内置数据库和本机磁盘。创建管理员账号，保存登录信息，确认开启后重启 Toonflow。",

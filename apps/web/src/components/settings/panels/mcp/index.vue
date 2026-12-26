@@ -5,7 +5,7 @@
         <h3 id="mcpEnabledTitle">开启 MCP</h3>
         <el-switch :modelValue="mcpSettings.enabled" :loading="saving" aria-label="开启 MCP" @change="(value) => setEnabled(value === true)" />
       </div>
-      <p class="description">允许外部 Coding 工具和 Agent 操作 Toonflow。开启后，将客户端配置添加到对应工具中。</p>
+      <p class="description">{{ clientText("允许外部 Coding 工具和 Agent 操作 Toonflow。开启后，将客户端配置添加到对应工具中。") }}</p>
     </section>
 
     <section class="settingSection" aria-labelledby="mcpConnectionTitle">
@@ -26,7 +26,7 @@
           </li>
         </ul>
       </template>
-      <p class="description">画布与节点操作需要 Toonflow 界面保持打开。</p>
+      <p class="description">{{ clientText("画布与节点操作需要 Toonflow 界面保持打开。") }}</p>
     </section>
 
     <section class="settingSection" aria-labelledby="mcpEndpointTitle">
@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { clientText } from "@/stores/multiTenant";
 import { translate } from "@toonflow/i18n/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import axios from "axios";

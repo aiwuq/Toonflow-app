@@ -1,4 +1,5 @@
 import { notifyPluginChange } from "@/lib/pluginChanges";
+import { clientText } from "@/stores/multiTenant";
 import axios from "axios";
 import { t, translate } from "@toonflow/i18n/vue";
 import { ElMessage } from "element-plus";
@@ -61,7 +62,7 @@ export function registerDesktopProtocol() {
         } else if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
           message = translate("安装请求等待超时，请先查看插件是否已安装，再重试");
         } else if (!response) {
-          message = translate("无法连接 Toonflow 本机服务，请确认应用已正常运行后重试。");
+          message = clientText("无法连接 Toonflow 本机服务，请确认应用已正常运行后重试。");
         } else {
           message = t`安装接口返回异常（HTTP ${response.status}），请重启或更新 Toonflow 后重试。`;
         }
