@@ -1,6 +1,6 @@
 import { createWriteStream, lstatSync, readFileSync } from "@toonflow/file";
 import { file } from "@toonflow/file/bun";
-import type { updateSnapshot } from "@toonflow/server/desktop";
+import { updateBaseUrls, type updateSnapshot } from "@toonflow/server/desktop";
 import { t } from "@toonflow/server/i18n";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -49,15 +49,15 @@ async function fetchAsset(baseUrl: string, name: string, signal: AbortSignal) {
   throw new Error(t`更新地址无效`);
 }
 
-export function readInstalledVersion(resourcesDirectory: string, channels: string[]): versionInfo {
+export function readInstalledVersion(resourcesDirectory: string, channels: string[], identifier = "local.toonflow.desktop"): versionInfo {
   const info = JSON.parse(readFileSync(join(resourcesDirectory, "version.json"), "utf8"));
-  if (info?.identifier !== "local.toonflow.desktop" || !channels.includes(info.channel) || typeof info.version !== "string"
+  if (info?.identifier !== identifier || !channels.includes(info.channel) || typeof info.version !== "string"
     || !versionPattern.test(info.version) || typeof info.hash !== "string" || !buildPattern.test(info.hash)
     || typeof info.baseUrl !== "string") throw new Error(t`桌面安装标识无效，请重新安装`);
   return info;
 }
 
-export async function readPackageManifest(info: versionInfo, platform: "linux" | "macos") {
+export async function readPackageManifest(info: versionInfo, platform: "linux" | "macos", expectedIdentifier = info.identifier) {
   const prefix = `${info.channel}-${platform}-${process.arch}`;
   const body = await fetchAsset(info.baseUrl, `${prefix}-update.json`, AbortSignal.timeout(30000));
   const chunks: Uint8Array[] = [];
@@ -68,7 +68,7 @@ export async function readPackageManifest(info: versionInfo, platform: "linux" |
     chunks.push(chunk);
   }
   const next = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  if (next?.schemaVersion !== 1 || next.identifier !== info.identifier || next.channel !== info.channel
+  if (next?.schemaVersion !== 1 || next.identifier !== expectedIdentifier || next.channel !== info.channel
     || next.platform !== platform || next.arch !== process.arch || typeof next.version !== "string" || !versionPattern.test(next.version)
     || typeof next.hash !== "string" || !buildPattern.test(next.hash)) throw new Error(t`更新清单不匹配当前应用`);
   if (Bun.semver.order(next.version, info.version) < 0) throw new Error(t`更新源版本 ${next.version} 早于当前版本 ${info.version}，已阻止降级`);
@@ -76,7 +76,7 @@ export async function readPackageManifest(info: versionInfo, platform: "linux" |
 }
 
 export function packageAssetName(baseUrl: string, alias: string, file: string) {
-  return baseUrl.replace(/\/$/, "") === "https://api.toonflow.net/web/version/desktopUpdates" ? alias : file;
+  return baseUrl.replace(/\/$/, "") === updateBaseUrls.official ? alias : file;
 }
 
 export async function downloadPackage(baseUrl: string, asset: packageAsset, name: string, path: string, setProgress: (progress: downloadProgress) => void) {

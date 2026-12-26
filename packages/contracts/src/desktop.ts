@@ -1,3 +1,8 @@
+export const updateBaseUrls = {
+  official: "https://api.toonflow.net/web/version/desktopUpdates",
+  github: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest/download",
+};
+
 export type PluginInstallType = "node" | "tool" | "skill" | "provider" | "agent" | "ext";
 export type PluginInstallRequest = { type: PluginInstallType; url: string; fileName: string };
 
@@ -54,7 +59,7 @@ export interface DesktopRuntime {
   updater: {
     usesSystemInstaller?: boolean;
     getLocalInfo(): Promise<{ version: string; channel: string; hash: string; baseUrl: string }>;
-    updateInfo(): { version?: string; hash?: string; error?: string; installError?: string; updateAvailable?: boolean; updateReady?: boolean; updateProgress?: updateSnapshot["updateProgress"] } | undefined;
+    updateInfo(): { version?: string; hash?: string; error?: string; installError?: string; updateAvailable?: boolean; updateReady?: boolean; noticeOnly?: boolean; updateProgress?: updateSnapshot["updateProgress"] } | undefined;
     checkForUpdate(): Promise<{ error?: string }>;
     onStatusChange?(callback: ((entry: { status: string; details?: { bytesDownloaded?: number; totalBytes?: number } }) => void) | null): void;
     downloadUpdate?(): Promise<void>;

@@ -1,15 +1,18 @@
 import { lstatSync, mkdir, mkdtemp, rename, rm } from "@toonflow/file";
-import type { updateSnapshot } from "@toonflow/server/desktop";
+import { updateBaseUrls, type updateSnapshot } from "@toonflow/server/desktop";
+import { woven } from "../../../../woven";
 import { t } from "@toonflow/server/i18n";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { openMacInstaller, verifyMacInstaller } from "./macInstaller";
 import { downloadPackage, matches, packageAssetName, readInstalledVersion, readPackageManifest, validAsset, type packageAsset, type versionInfo } from "./packageDownload";
 
-type pkgTarget = { version: string; hash: string; pkg: packageAsset; path: string; baseUrl: string };
+type pkgTarget = { identifier: string; version: string; hash: string; pkg: packageAsset; path: string; baseUrl: string };
 
-export default function createMacPkgUpdater(resourcesDirectory: string) {
-  const cache = join(homedir(), "Library/Caches/local.toonflow.desktop.pkgUpdates");
+export default function createMacPkgUpdater(resourcesDirectory: string, wovenMac = false) {
+  const identifier = wovenMac ? woven.identifier : "local.toonflow.desktop";
+  const cache = join(homedir(), "Library/Caches", `${identifier}.pkgUpdates`);
+  let noticeOnly = false;
   let local: versionInfo;
   let target: pkgTarget | undefined;
   let busy = false;
@@ -17,17 +20,17 @@ export default function createMacPkgUpdater(resourcesDirectory: string) {
   let updateProgress: updateSnapshot["updateProgress"];
 
   async function getLocalInfo() {
-    local ??= readInstalledVersion(resourcesDirectory, ["stable", "dev", "canary"]);
+    local ??= readInstalledVersion(resourcesDirectory, ["stable", "dev", "canary"], identifier);
     return local;
   }
 
   function checkRunningVersion() {
-    const installed = readInstalledVersion(resourcesDirectory, ["stable"]);
+    const installed = readInstalledVersion(resourcesDirectory, ["stable"], identifier);
     if (installed.hash === local.hash && installed.version === local.version) return;
     target = undefined;
     state.updateAvailable = false;
     state.updateReady = false;
-    throw new Error(t`磁盘上的 Toonflow 已更新，请退出并重新打开应用。`);
+    throw new Error(wovenMac ? t`磁盘上的 Woven 已更新，请退出并重新打开应用。` : t`磁盘上的 Toonflow 已更新，请退出并重新打开应用。`);
   }
 
   function hasPrivateCache() {
@@ -48,20 +51,28 @@ export default function createMacPkgUpdater(resourcesDirectory: string) {
     if (busy) throw new Error(t`已有更新任务正在执行`);
     busy = true;
     target = undefined;
+    noticeOnly = false;
     state = { version: "", hash: "", updateAvailable: false, updateReady: false, error: "" };
     try {
       const info = await getLocalInfo();
       if (info.channel !== "stable") return state;
       checkRunningVersion();
       const baseUrl = info.baseUrl;
-      const next = await readPackageManifest(info, "macos");
+      // 画布版只从两个上游源读取版本信息。其安装包永远不能成为本应用的安装目标。
+      noticeOnly = wovenMac && Object.values(updateBaseUrls).includes(baseUrl.replace(/\/$/, ""));
+      const next = await readPackageManifest(info, "macos", noticeOnly ? "local.toonflow.desktop" : identifier);
       state.version = next.version;
       state.hash = next.hash;
       // 本地构建和官方构建的哈希可能不同，仅在版本号更高时提示更新。
       if (Bun.semver.order(next.version, info.version) <= 0) return state;
+      if (noticeOnly) {
+        state.updateAvailable = true;
+        return state;
+      }
       if (next.pkg === undefined) throw new Error(t`请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。`);
-      if (!validAsset(next.pkg, `toonflow-${next.version}-macos-${process.arch}.pkg`)) throw new Error(t`更新清单不匹配当前应用`);
-      const release = { version: next.version, hash: next.hash, pkg: next.pkg, path: join(cache, `${next.pkg.sha256}.pkg`), baseUrl };
+      const prefix = wovenMac ? woven.name : "toonflow";
+      if (!validAsset(next.pkg, `${prefix}-${next.version}-macos-${process.arch}.pkg`)) throw new Error(t`更新清单不匹配当前应用`);
+      const release = { identifier, version: next.version, hash: next.hash, pkg: next.pkg, path: join(cache, `${next.pkg.sha256}.pkg`), baseUrl };
       if (await matchesCache(release)) {
         await verifyMacInstaller(release.path, resourcesDirectory, release);
         state.updateReady = true;
@@ -122,5 +133,5 @@ export default function createMacPkgUpdater(resourcesDirectory: string) {
     } finally { busy = false; }
   }
 
-  return { getLocalInfo, checkForUpdate, updateInfo: () => ({ ...state, updateProgress }), downloadUpdate, applyUpdate };
+  return { getLocalInfo, checkForUpdate, updateInfo: () => ({ ...state, noticeOnly, updateProgress }), downloadUpdate, applyUpdate };
 }

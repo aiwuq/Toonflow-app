@@ -5,14 +5,10 @@ import { file } from "@toonflow/file/bun";
 import type { Request } from "express";
 import conf from "@/utils/conf";
 import { isEnabled } from "@/utils/multiTenant/mode";
-import type { DesktopRuntime, desktopUpdateAttempt, updateSnapshot } from "@/types/desktop";
+import { updateBaseUrls, type DesktopRuntime, type desktopUpdateAttempt, type updateSnapshot } from "@/types/desktop";
 import { msg, translateError, translateMessage } from "@/lib/i18n";
 import { messageError } from "@toonflow/i18n/errors";
 
-const updateBaseUrls = {
-  official: "https://api.toonflow.net/web/version/desktopUpdates",
-  github: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest/download",
-};
 const updateRuntimeId = crypto.randomUUID();
 let cancelledUpdateAttempt: string | undefined;
 
@@ -201,7 +197,7 @@ export async function getDesktopUpdate(req: Request): Promise<updateSnapshot> {
     updateAvailable: !installFailure && validUpdate && (update?.updateAvailable ?? false),
     updateReady: !installFailure && validUpdate && (update?.updateReady ?? false),
     updating: state.downloadingUpdate || state.applyingUpdate,
-    canUpdate: typeof updater.downloadUpdate === "function" && typeof updater.applyUpdate === "function",
+    canUpdate: !(validUpdate && update?.noticeOnly) && typeof updater.downloadUpdate === "function" && typeof updater.applyUpdate === "function",
     usesSystemInstaller: updater.usesSystemInstaller,
     updateProgress: state.downloadingUpdate && validUpdate ? update?.updateProgress ?? state.updateProgress : undefined,
   };
@@ -242,6 +238,8 @@ export async function downloadDesktopUpdate(req: Request): Promise<void> {
     throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   if (!updater.updateInfo()?.updateAvailable)
     throw Object.assign(new Error("请先检查并确认有可用更新。"), { status: 400 });
+  if (updater.updateInfo()?.noticeOnly)
+    throw Object.assign(new Error("当前更新源仅提供上游版本提醒。"), { status: 400 });
   state.downloadingUpdate = true;
   state.updateError = "";
   state.updateProgress = { phase: "downloading", received: 0 };

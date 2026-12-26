@@ -6,10 +6,10 @@ import { promisify } from "node:util";
 import readMacPackageIdentity from "./macPackageIdentity";
 
 const execFileAsync = promisify(execFile);
-const appIdentifier = "local.toonflow.desktop";
-type installerTarget = { version: string; hash: string };
+type installerTarget = { identifier: string; version: string; hash: string };
 
 export async function verifyMacInstaller(path: string, resourcesDirectory: string, target: installerTarget) {
+  const appIdentifier = target.identifier;
   if (process.platform !== "darwin" || !isAbsolute(path) || /[\r\n]/.test(path) || !path.endsWith(".pkg")) {
     throw new Error(t`更新包校验失败`);
   }
@@ -31,7 +31,7 @@ export async function verifyMacInstaller(path: string, resourcesDirectory: strin
     if (!team || !/^source=Notarized Developer ID\s*$/m.test(assessment.stderr)) {
       throw new Error("macOS Installer signature or notarization check failed");
     }
-    // 用当前安装的应用校验签发团队，第三方更新源只能选择该团队签名的 Toonflow 包。
+    // 用当前安装的应用校验签发团队，第三方更新源只能选择该团队签名的同一应用。
     const requirement = `anchor apple generic and identifier "${appIdentifier}" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "${team}"`;
     await execFileAsync("/usr/bin/codesign", ["--verify", "--strict", "--test-requirement", `=${requirement}`, resolve(resourcesDirectory, "../..")], options);
   } catch (cause) {
