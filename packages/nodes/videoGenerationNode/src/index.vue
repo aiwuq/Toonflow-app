@@ -537,10 +537,11 @@ const mediaCounts = computed(() => ({
 const matchingModes = computed(() => getMatchingModes(selectedModel.value));
 
 function getMatchingModes(choice?: NodeMediaModel, counts = mediaCounts.value) {
-  return (choice?.mode ?? []).filter((mode) => {
+  if (!Array.isArray(choice?.mode)) return [];
+  return choice.mode.filter((mode) => {
     const { image, video, audio } = counts;
     if (Array.isArray(mode)) return image + video + audio > 0 && Object.entries(counts).every(([type, count]) =>
-      count <= Number(mode.find((item) => item.startsWith(`${type}Reference:`))?.split(":")[1] ?? 0)
+      count <= Number(mode.find((item) => typeof item === "string" && item.startsWith(`${type}Reference:`))?.split(":")[1] ?? 0)
     );
     if (mode === "text") return image + video + audio === 0;
     if (video || audio) return false;
@@ -653,8 +654,8 @@ const priceInput = computed(() => !data.value.retake ? generationInput.value
 const mediaQuote = useMediaPrice(ai, "video", () => priceInput.value, selectedModel);
 const generationState = useNodeGeneration(outputs, () => generationController?.abort(), {
   ai, models, quote: mediaQuote,
-  retryApply: data.value.retake && getPlatformName()
-    ? task => task.providerId === "multiTenant" && typeof (task.recoveryData as RetakeRecovery | undefined)?.source === "string"
+  retryApply: data.value.retake && (wovenRetake || getPlatformName())
+    ? task => (wovenRetake || task.providerId === "multiTenant") && typeof (task.recoveryData as RetakeRecovery | undefined)?.source === "string"
     : undefined,
   recover(results, tasks, signal) {
     const clips = tasks.map(task => task.recoveryData as RetakeRecovery | undefined);
