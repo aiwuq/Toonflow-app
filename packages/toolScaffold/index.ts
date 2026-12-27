@@ -7,7 +7,7 @@ import type { BunPlugin } from "bun";
 import vue from "@vitejs/plugin-vue";
 import { pluginI18n, readPluginCatalogs } from "@toonflow/i18n/plugin";
 import postcssConfig from "../../postcss.config.ts";
-import { woven } from "../../woven";
+import { woven } from "../../woven.ts";
 import { toolMetadataSchema, type ToolMetadata } from "./src/runtime";
 
 export const toolGlobals = {

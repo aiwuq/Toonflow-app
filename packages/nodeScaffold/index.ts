@@ -8,7 +8,7 @@ import { localModelDefinitionsSchema, mergeLocalModelDeclarations, type LocalMod
 import type { Rule } from "@form-create/element-ui";
 import { z } from "zod";
 import postcssConfig from "../../postcss.config.ts";
-import { woven } from "../../woven";
+import { woven } from "../../woven.ts";
 import { tiptapGlobals } from "@toonflow/plugin-server/browserGlobals";
 
 export interface NodeConfig {
