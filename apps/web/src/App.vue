@@ -14,7 +14,7 @@
       <loadingPage v-model:visible="workspaceStore.projectLoadingVisible" v-model:drawn="workspaceStore.projectLoadingDrawn" :active="workspaceStore.projectLoading" />
       <ffmpegRequired v-if="!publicWeb" />
       <updateBox
-        v-if="updateBox && updateBoxBuild && !installFailure"
+        v-if="updateBoxBuild && !installFailure"
         v-model="updateBoxVisible"
         :version="updateBoxBuild.version"
         :buildCode="updateBoxBuild.hash"
@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch, watchEffect } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch, watchEffect } from "vue";
 import { useZIndex } from "element-plus";
 import { elementLocales } from "@toonflow/i18n/elementPlus";
 import { ConfigProvider, type GlobalConfigProvider } from "tdesign-vue-next";
@@ -72,7 +72,7 @@ import { useMcpControl } from "@/lib/mcpControl";
 import { useProviderBalances } from "@/lib/providerBilling";
 import ffmpegRequired from "@/components/settings/ffmpegRequired.vue";
 import appTitleBar from "@/components/appTitleBar.vue";
-
+import updateBox from "@/components/updateBox/index.vue";
 import { useUpdateBox } from "@/components/updateBox/useUpdateBox";
 import "element-plus/theme-chalk/dark/css-vars.css";
 
@@ -91,7 +91,6 @@ const elementLocale = computed(() => elementLocales[locale.value]);
 // ACT: TDesign 自带语言包声明为 readonly，而 ConfigProvider 的只读使用接口声明为可写。
 const tdesignLocale = computed(() => ({ ...tdesignLocales[locale.value], chat: chatLocale.value }) as unknown as GlobalConfigProvider);
 
-const updateBox = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("@/components/updateBox/index.vue"));
 const { updateBoxVisible, updateBoxBuild, showUpdateBox, rememberUpdateBox } = useUpdateBox();
 const installFailureVisible = ref(false);
 const installFailure = shallowRef<updateSnapshot["installFailure"]>();
@@ -120,7 +119,7 @@ watch(desktopUpdateSnapshot, snapshot => {
     installFailure.value = undefined;
     installFailureVisible.value = false;
   }
-  if (updateBox) showUpdateBox(snapshot.version, snapshot.hash);
+  showUpdateBox(snapshot.version, snapshot.hash);
 }, { immediate: true });
 
 function preventPageZoom(event: WheelEvent) {

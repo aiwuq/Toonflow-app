@@ -3,5 +3,5 @@ export const woven = {
   name: "Woven",
   identifier: "com.aiwuq.woven.canvas",
   scheme: "woven-canvas",
-  build: "008",
+  build: "009",
 };

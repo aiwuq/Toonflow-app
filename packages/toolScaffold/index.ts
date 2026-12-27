@@ -7,6 +7,7 @@ import type { BunPlugin } from "bun";
 import vue from "@vitejs/plugin-vue";
 import { pluginI18n, readPluginCatalogs } from "@toonflow/i18n/plugin";
 import postcssConfig from "../../postcss.config.ts";
+import { woven } from "../../woven";
 import { toolMetadataSchema, type ToolMetadata } from "./src/runtime";
 
 export const toolGlobals = {
@@ -52,7 +53,7 @@ export async function createToolConfig(
       : config.name === "browser" ? readme.replaceAll("bun run --filter @toonflow/tool-browser", "bun run --cwd packages/tools/browser")
       : config.name === "pluginDeveloper" ? readme.replace("构建才会尝试复用或下载兼容的", "构建会优先复用缓存，缺少缓存时会在本机校验并解压 Woven 随附的")
       : readme,
-    author: wovenBuiltin ? "Woven" : config.author.trim(),
+    author: wovenBuiltin ? woven.identifier : config.author.trim(),
     github: wovenBuiltin ? "" : config.github.trim(),
   });
   const metadataJson = JSON.stringify(metadata).replaceAll("/", "\\u002f");

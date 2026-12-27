@@ -7,6 +7,6 @@ export const releaseIntro = msg`构建 ${woven.build}`;
 export const releaseCategories: typeof defaultCategories = [
   {
     title: "重点更新",
-    sections: [{ text: "恢复了完整的插件说明、手动安装流程和启动时的插件识别方式。" }],
+    sections: [{ text: "恢复新版首次启动时的更新说明，补齐多语言提示，调整插件卸载保护。" }],
   },
 ];

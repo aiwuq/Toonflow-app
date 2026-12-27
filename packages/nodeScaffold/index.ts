@@ -8,6 +8,7 @@ import { localModelDefinitionsSchema, mergeLocalModelDeclarations, type LocalMod
 import type { Rule } from "@form-create/element-ui";
 import { z } from "zod";
 import postcssConfig from "../../postcss.config.ts";
+import { woven } from "../../woven";
 import { tiptapGlobals } from "@toonflow/plugin-server/browserGlobals";
 
 export interface NodeConfig {
@@ -28,7 +29,7 @@ export function createNodeConfig(config: NodeConfig, configUrl: string, options:
     localModels: localModelDefinitionsSchema.optional().parse(config.localModels),
     projectKind: z.string().max(96).regex(/^[a-z][a-zA-Z0-9]*$/).optional().parse(config.projectKind),
     displayName: config.displayName.trim(),
-    author: wovenBuiltin ? "Woven" : config.author.trim(),
+    author: wovenBuiltin ? woven.identifier : config.author.trim(),
     github: wovenBuiltin ? "" : config.github.trim(),
     configRules: z.array(z.record(z.string(), z.json())).max(100).parse(config.configRules ?? []),
   };

@@ -14028,5 +14028,9 @@
   "整场一段视频，按成片顺序接起所有镜头，不带字幕": "A full video, all shots in sequence, without subtitles",
   "整场一段线稿视频": "A whole line of video",
   "整场一张宫格图：按设定的每行张数和行数，从整场均匀取帧依次排满": "One picture of the whole scene: the set number of pictures and rows per row, the uniformly taken frames from the whole scene are filled in sequence",
-  "NormWire 视频": "NormWire Video"
+  "NormWire 视频": "NormWire Video",
+  "导出到画布要在当前画布的节点里用；改用to:\"files\"存进工作区": "Export to canvas only works inside a node on the current canvas; use to:\"files\" to save into the workspace instead",
+  "独立预览不连接 AI，请在画布节点中使用。": "Standalone preview does not connect to AI. Use a canvas node instead.",
+  "请在文本模型设置里调高该模型的最大输出长度，或把思考档位调低后重试。": "Increase the maximum output length for this model in Text models, or lower the thinking level and try again.",
+  "建模工具“白模预演TrumanMap”未安装或已停用，请在“设置 → 插件管理”中启用后重试": "The modeling tool “Blockout Previs TrumanMap” is not installed or has been disabled. Enable it in “Settings → Plugins” and try again"
 }

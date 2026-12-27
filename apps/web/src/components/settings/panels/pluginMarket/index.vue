@@ -150,8 +150,8 @@
             <p v-if="plugin.state === 2 && plugin.rejectReason" class="reviewReason"><span>审核意见</span>{{ plugin.rejectReason }}</p>
           </div>
           <el-text v-if="plugin.loadError" type="danger" size="small">{{ plugin.loadError }}</el-text>
-          <div v-if="visibleAuthor(plugin.author) || plugin.version" class="pluginMeta">
-            <span v-if="visibleAuthor(plugin.author)" class="pluginAuthor">{{ plugin.author }}</span>
+          <div v-if="visibleAuthor(plugin) || plugin.version" class="pluginMeta">
+            <span v-if="visibleAuthor(plugin)" class="pluginAuthor">{{ visibleAuthor(plugin) }}</span>
             <span v-if="plugin.version" class="pluginVersion" type="info" size="small" effect="plain">v{{ plugin.version }}</span>
           </div>
           <div v-if="isMarketTab" class="pluginFooter" @click.stop>
@@ -348,7 +348,7 @@
             <el-tag :type="pluginTypes[selectedPlugin.type].tagType" size="small">{{ pluginTypes[selectedPlugin.type].label }}</el-tag>
             <span>{{ selectedPlugin.name }}</span>
             <span v-if="selectedPlugin.version">v{{ selectedPlugin.version }}</span>
-            <span v-if="visibleAuthor(selectedPlugin.author)">{{ selectedPlugin.author }}</span>
+            <span v-if="visibleAuthor(selectedPlugin)">{{ visibleAuthor(selectedPlugin) }}</span>
           </div>
           <div v-if="selectedPlugin.tags?.length" class="detailLabels" aria-label="插件标签">
             <el-tag
@@ -377,6 +377,7 @@ import { IconBox, IconBook, IconTool, IconFileText, IconExternalLink, IconSparkl
 import { ElMessage, ElMessageBox } from "element-plus";
 import { toonflowAccountToken } from "@/stores/settings";
 import { currentUser, publicWeb, wovenClient, upstreamLinks } from "@/stores/multiTenant";
+import { woven } from "../../../../../../../woven";
 import http from "@/lib/http";
 import videoPlayer from "@/components/videoPlayer.vue";
 import type { Plugin as MarketPlugin } from "@toonflow/contracts/channel";
@@ -418,8 +419,15 @@ function visibleRepository(url?: string) {
   return !!url && (!wovenClient.value || !/(?:github\.com\/HBAI-Ltd\/|toonflow\.net)/i.test(url));
 }
 
-function visibleAuthor(author?: string) {
-  return !!author && (!wovenClient.value || !/^(?:toonflow|hbai-ltd)$/i.test(author.trim()));
+// 随包节点和工具用应用标识区分，第三方作者也可以叫 Woven。
+function isWovenBuiltin(plugin: Plugin) {
+  return wovenClient.value && plugin.builtin && (plugin.type === "node" || plugin.type === "tool") && plugin.author === woven.identifier;
+}
+
+function visibleAuthor(plugin: Plugin) {
+  if (isWovenBuiltin(plugin)) return woven.name;
+  const author = plugin.author ?? "";
+  return wovenClient.value && /^(?:toonflow|hbai-ltd)$/i.test(author.trim()) ? "" : author;
 }
 
 const marketAvailable = computed(() => !publicWeb.value && !wovenClient.value);
@@ -558,7 +566,7 @@ const visiblePlugins = computed(() => {
   return filteredInstalledPlugins.value.filter(
     (plugin) =>
       (selectedType.value === "all" || plugin.type === selectedType.value) &&
-      [plugin.name, plugin.displayName, visibleAuthor(plugin.author) ? plugin.author : "", plugin.description].some((value) =>
+      [plugin.name, plugin.displayName, visibleAuthor(plugin), plugin.description].some((value) =>
         value?.toLowerCase().includes(term)
       )
   );
@@ -954,8 +962,8 @@ async function exportPlugin(plugin: Plugin) {
 }
 
 function protectedPlugin(plugin: Plugin) {
-  return (plugin.type === "node" || plugin.type === "tool")
-    && (plugin.origin === "module" || plugin.author === "Toonflow" || (wovenClient.value && plugin.builtin && plugin.author === "Woven"));
+  if (isWovenBuiltin(plugin)) return true;
+  return (plugin.type === "node" || plugin.type === "tool") && (plugin.origin === "module" || plugin.author === "Toonflow");
 }
 
 async function updatePlugin(plugin: Plugin, action: "setEnabled" | "uninstall", enabled?: boolean) {
