@@ -1,13 +1,13 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import { useHelloStore } from "@/stores/hello";
 import { useWorkspaceStore } from "@/stores/workspace";
-import { publicWeb, wovenClient } from "@/stores/multiTenant";
+import { publicWeb } from "@/stores/multiTenant";
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     {
       path: "/",
-      redirect: () => wovenClient.value || publicWeb.value ? "/home" : "/hello",
+      redirect: () => publicWeb.value ? "/home" : "/hello",
     },
     {
       path: "/hello",

@@ -19,8 +19,8 @@
         </el-button>
       </div>
       <div v-else class="welcomeContent">
-        <h1 id="welcomeTitle">{{ wovenClient ? "欢迎使用 Woven" : "快速开始" }}</h1>
-        <p v-if="wovenClient" class="description">配置第三方模型，也可以稍后在设置中添加供应商。</p>
+        <h1 id="welcomeTitle">快速开始</h1>
+        <p v-if="wovenClient" class="description"><span>设置</span> → <span>文本模型</span> → <span>添加供应商</span></p>
         <p v-else class="description">登录 Toonflow 即可免配置快速开始，直接开启创作。</p>
         <accountPanel v-if="accountPanel && !loggedIn" class="accountContent" @loggedIn="startWithAccount" />
         <el-button v-else-if="loggedIn" class="startButton" type="primary" :loading="saving" @click="completeSetup">开始使用</el-button>

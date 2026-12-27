@@ -56,7 +56,6 @@
       <el-card class="promptCard" shadow="never" :bodyStyle="{ padding: '14px 16px 12px' }">
         <teleport :to="promptEditor?.headerTarget || 'body'" :disabled="!promptEditor?.headerTarget">
           <div v-if="data.retake" class="retakeEditor nodrag nopan nowheel" @pointerdown.stop @mousedown.stop @dblclick.stop @keydown.stop>
-            <span v-if="retakeHint" role="status">{{ retakeHint }}</span>
             <span v-if="!sourceFile">请连接一个原视频</span>
             <span v-else-if="sourceDuration < 4">{{ sourceDuration ? '原视频不足 4 秒，无法重拍' : '等待原视频时长' }}</span>
             <template v-else>
@@ -149,7 +148,7 @@
               <el-button
                 class="sendButton"
                 :icon="running ? IconPlayerStopFilled : IconArrowUp"
-                :disabled="costBlocked || actions?.processing || cancelling || deleting || uploading || (!generating && !pendingRecovery && (!selectedModel || (data.retake ? !retakeReady || !!retakeHint : !generationPrompt)))"
+                :disabled="costBlocked || actions?.processing || cancelling || deleting || uploading || (!generating && !pendingRecovery && (!selectedModel || (data.retake ? !retakeReady : !generationPrompt)))"
                 :title="running ? '停止生成' : pendingRecovery ? '复查任务' : data.retake ? '重拍所选片段' : '生成视频'"
                 :aria-label="running ? '停止生成' : pendingRecovery ? '复查任务' : data.retake ? '重拍所选片段' : '生成视频'"
                 @click="running ? generationState.cancel().catch(error => showNodeError(error, '停止生成失败')) : startGeneration().catch((error) => showNodeError(error, '视频生成失败'))" />
@@ -538,11 +537,10 @@ const mediaCounts = computed(() => ({
 const matchingModes = computed(() => getMatchingModes(selectedModel.value));
 
 function getMatchingModes(choice?: NodeMediaModel, counts = mediaCounts.value) {
-  if (!Array.isArray(choice?.mode)) return [];
-  return choice.mode.filter((mode) => {
+  return (choice?.mode ?? []).filter((mode) => {
     const { image, video, audio } = counts;
     if (Array.isArray(mode)) return image + video + audio > 0 && Object.entries(counts).every(([type, count]) =>
-      count <= Number(mode.find((item) => typeof item === "string" && item.startsWith(`${type}Reference:`))?.split(":")[1] ?? 0)
+      count <= Number(mode.find((item) => item.startsWith(`${type}Reference:`))?.split(":")[1] ?? 0)
     );
     if (mode === "text") return image + video + audio === 0;
     if (video || audio) return false;
@@ -564,16 +562,6 @@ function requestDuration(length: number, choice = selectedModel.value) {
   const durations = choice ? getDurations(choice) : [];
   return durations.length ? durations.find(duration => duration === rounded) : rounded;
 }
-const retakeHint = computed(() => {
-  if (!wovenRetake || !modelsLoaded.value || modelsLoading.value) return "";
-  if (!models.value.length) return "请在媒体模型中添加支持视频参考且能生成 4–30 秒范围内片段的模型。";
-  if (!selectedModel.value) return "请选择支持视频参考的重拍模型。";
-  if (sourceFile.value && !matchingModes.value.length) return "当前模型不支持这组参考素材，请调整引用或选择其他模型。";
-  if (trackClips.value.some(clip => requestDuration(clip.length) === undefined)) {
-    return `请调整选区。当前模型支持的重拍时长为 ${getDurations(selectedModel.value).join("、")} 秒。`;
-  }
-  return "";
-});
 const maxClipLength = computed(() => Math.min(30, (selectedModel.value && getDurations(selectedModel.value).at(-1)) || 30));
 
 function getResolutions(choice: NodeMediaModel, duration?: number) {
@@ -665,8 +653,8 @@ const priceInput = computed(() => !data.value.retake ? generationInput.value
 const mediaQuote = useMediaPrice(ai, "video", () => priceInput.value, selectedModel);
 const generationState = useNodeGeneration(outputs, () => generationController?.abort(), {
   ai, models, quote: mediaQuote,
-  retryApply: data.value.retake && (wovenRetake || getPlatformName())
-    ? task => (wovenRetake || task.providerId === "multiTenant") && typeof (task.recoveryData as RetakeRecovery | undefined)?.source === "string"
+  retryApply: data.value.retake && getPlatformName()
+    ? task => task.providerId === "multiTenant" && typeof (task.recoveryData as RetakeRecovery | undefined)?.source === "string"
     : undefined,
   recover(results, tasks, signal) {
     const clips = tasks.map(task => task.recoveryData as RetakeRecovery | undefined);
@@ -720,7 +708,7 @@ function getGenerationInput(prompt: string, duration = data.value.duration): Omi
   });
   const firstFrame = frameMode.value && (selectedMode.value !== "startFrameOptional" || images.length > 1) ? images[0] : undefined;
   const lastFrame = frameMode.value ? images[selectedMode.value === "startFrameOptional" && images.length === 1 ? 0 : 1] : undefined;
-  // 重拍时不同片段的时长可能对应不同的分辨率和比例，报价和提交使用同一组参数。
+  // 重拍时各段按模型声明的时长选择分辨率和比例，报价和提交共用参数。
   const { resolution, ratio } = data.value.retake && (wovenRetake || choice.providerId === "multiTenant") ? getOutputSettings(choice, duration) : data.value;
   return {
     ...getNodeModelIdentity(choice),
@@ -876,15 +864,15 @@ function loadModels() {
     models.value = items.filter(item => {
       if (item.type !== "video") return false;
       if (!data.value.retake) return true;
-      if (import.meta.env.VITE_WOVEN_MAC !== "1" && !platform) return item.providerId.toLowerCase() === "toonflow" && item.modelId === "Seedance 2.5";
+      if (!platform && !wovenRetake) return item.providerId.toLowerCase() === "toonflow" && item.modelId === "Seedance 2.5";
       if (platform && (item.providerId !== "multiTenant" || !item.routeId)) return false;
-      // 重拍提交一段原视频。只按实际参考能力和可用整秒时长筛选，最终按每个片段复核。
+      // 自定义供应商和平台路由均需接收原视频，未声明时长的沿用原版处理。
       return getMatchingModes(item, { image: 0, video: 1, audio: 0 }).length > 0
         && (!item.durationResolutionMap?.some(row => row.duration.length) || getDurations(item).length > 0);
     });
     modelsLoaded.value = true;
     // ACT: 只给空配置选默认模型（优先上次手动选择的模型和参数），保留暂时不可用的旧选择及其参数。
-    if (!data.value.model || (!wovenRetake && !platform && data.value.retake && !findNodeModel(models.value, data.value.model))) modelMemory.apply(models.value, modelGroups.value[0]?.models[0]);
+    if (!data.value.model || (!platform && data.value.retake && !findNodeModel(models.value, data.value.model))) modelMemory.apply(models.value, modelGroups.value[0]?.models[0]);
   }).finally(() => {
     modelsLoading.value = false;
     modelsRequest = undefined;
@@ -913,9 +901,8 @@ async function startGeneration() {
     return { status: "generating" };
   }
   const choice = selectedModel.value;
-  if (retakeHint.value) throw new Error(retakeHint.value);
   if (!choice) throw new Error("请先选择视频模型");
-  if (data.value.retake && (wovenRetake || choice.providerId === "multiTenant")) {
+  if (data.value.retake && choice.providerId === "multiTenant") {
     if (trackClips.value.length > maxRetakeClips) throw new Error(`一次最多重拍 ${maxRetakeClips} 个片段`);
     if (trackClips.value.some((clip, index, clips) => index > 0 && clip.start < clips[index - 1]!.start + clips[index - 1]!.length - 0.000001)) {
       throw new Error("重拍片段不能互相重叠，请调整选区");

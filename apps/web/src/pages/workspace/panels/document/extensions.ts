@@ -3,7 +3,7 @@ import * as vue from "vue";
 import * as elementPlus from "element-plus";
 import * as i18n from "@toonflow/i18n/vue";
 import { saveSettings, settings } from "@/stores/settings";
-import { clientText } from "@/stores/multiTenant";
+import { wovenClient } from "@/stores/multiTenant";
 import { defineExt, type ExtDefinition, type ExtResource } from "@toonflow/ext-scaffold/runtime";
 
 export type InstalledExtension = Omit<ExtDefinition, "load"> & { name: string; enabled: boolean; url: string; version: string; revision?: string; loadError?: string; config?: Record<string, unknown> };
@@ -203,8 +203,17 @@ import.meta.hot?.dispose(() => {
   window.removeEventListener("toonflow:ext-config-updated", configUpdated);
 });
 
+export function missingExtensionError(resource: ExtResource) {
+  if (wovenClient.value && i18n.locale.value !== "zh-CN") {
+    // 原译文指向在线市场。复用已有的本地扩展提示和菜单译名，不改写文件名。
+    const path = [i18n.translate("设置"), i18n.translate("插件管理"), i18n.translate("已安装")];
+    return new Error(`${i18n.translate("所选扩展未启用或不支持此文件类型")} · ${resource.label} · ${path.join(" → ")}`);
+  }
+  return new Error(i18n.t`尚未启用支持此文件的扩展，请到插件市场安装或启用：${resource.label}`);
+}
+
 export async function resolveExtension(resource: ExtResource, id: string): Promise<ExtDefinition> {
   const extension = (await extensionCandidates(resource)).find(extension => extension.id === id);
-  if (!extension) throw new Error(`${clientText("尚未启用支持此文件的扩展，请到插件市场安装或启用")}：${resource.label}`);
+  if (!extension) throw missingExtensionError(resource);
   return defineExt({ ...extension, load: async () => (await loadExtension(extension)).load() });
 }

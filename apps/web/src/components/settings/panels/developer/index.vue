@@ -138,7 +138,6 @@
 import { notifyPluginChange } from "@/lib/pluginChanges";
 import { locale, msg, translate, type MessageDescriptor } from "@toonflow/i18n/vue";
 import { wovenClient } from "@/stores/multiTenant";
-import { confirmPluginInstall } from "@/lib/pluginInstallConfirmation";
 import { computed, defineAsyncComponent, inject, ref, watch } from "vue";
 import { woven } from "../../../../../../../woven";
 import { useRouter } from "vue-router";
@@ -252,7 +251,6 @@ const installing = ref<"file" | "url" | "">("");
 const installError = ref("");
 const installedName = ref("");
 watch(installType, () => {
-  if (wovenClient.value) forceInstall.value = false;
   pluginUrl.value = "";
   installError.value = "";
   installedName.value = "";
@@ -374,23 +372,14 @@ async function installUrl() {
 
 async function installPlugin(sourceType: "file" | "url", file?: File) {
   const type = installType.value;
-  const url = pluginUrl.value.trim();
-  const force = forceInstall.value;
   installing.value = sourceType;
   installError.value = "";
   installedName.value = "";
   try {
-    if (wovenClient.value && force) {
-      const address = !file && URL.canParse(url) ? new URL(url) : undefined;
-      if (!file && (!address || !["http:", "https:"].includes(address.protocol) || address.username || address.password))
-        throw new Error(translate("仅支持不含账号密码的 HTTP / HTTPS 地址"));
-      const name = file?.name || address?.pathname.split("/").pop() || selectedInstaller.value.label;
-      if (!await confirmPluginInstall({ name, type, source: address?.origin, overwrite: true })) return;
-    }
     if (file) {
-      installedName.value = await installPluginFile(type, file, force);
+      installedName.value = await installPluginFile(type, file, forceInstall.value);
     } else {
-      const { data } = await axios.post(`/api/${type === "ext" ? "ext" : `${type}s`}/install`, { url, force }, { headers: { "x-toonflow-workspace": "1" } });
+      const { data } = await axios.post(`/api/${type === "ext" ? "ext" : `${type}s`}/install`, { url: pluginUrl.value.trim(), force: forceInstall.value }, { headers: { "x-toonflow-workspace": "1" } });
       if (data.code !== 200) throw new Error(data.message || "安装失败");
       installedName.value = data.data.name;
       notifyPluginChange(type, data.data.name, "installed", data.data.revision);
@@ -398,7 +387,6 @@ async function installPlugin(sourceType: "file" | "url", file?: File) {
   } catch (err) {
     installError.value = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data.message || "安装失败，请检查网络后重试" : err instanceof Error ? err.message : "安装失败";
   } finally {
-    if (wovenClient.value) forceInstall.value = false;
     installing.value = "";
   }
 }

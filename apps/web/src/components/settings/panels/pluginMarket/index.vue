@@ -960,7 +960,7 @@ async function exportPlugin(plugin: Plugin) {
 
 function protectedPlugin(plugin: Plugin) {
   return (plugin.type === "node" || plugin.type === "tool")
-    && (plugin.origin === "module" || plugin.author === "Toonflow" || (wovenClient.value && plugin.builtin && !plugin.overridesBuiltin));
+    && (plugin.origin === "module" || plugin.author === "Toonflow" || (wovenClient.value && plugin.builtin && plugin.overridesBuiltin === false));
 }
 
 async function updatePlugin(plugin: Plugin, action: "setEnabled" | "uninstall", enabled?: boolean) {

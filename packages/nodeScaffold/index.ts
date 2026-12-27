@@ -78,14 +78,10 @@ export function createNodeConfig(config: NodeConfig, configUrl: string, options:
           if (!version) throw new Error(`节点 package.json 缺少有效的 version：${nodeName}`);
           const readmePath = resolve(root, "readme.md");
           this.addWatchFile(readmePath);
-          let readme = await readFile(readmePath, "utf8").catch((error: NodeJS.ErrnoException) => {
+          const readme = await readFile(readmePath, "utf8").catch((error: NodeJS.ErrnoException) => {
             if (error.code === "ENOENT") return "";
             throw error;
           });
-          if (wovenBuiltin && nodeName === "frameAnalysisNode") {
-            readme = readme.split("## 安装与构建")[0]!.trimEnd() +
-              "\n\n## 使用要求\n\n请启用对应的图片、视频或音频节点。FFmpeg 需支持 rawvideo、segment、libx264、AAC 和 libmp3lame。无需 Python 或独立服务。\n";
-          }
           let serverTool: string | undefined;
           let localModels = metadata.localModels;
           if (config.serverTool !== undefined) {

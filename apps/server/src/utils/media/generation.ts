@@ -180,9 +180,8 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
 
 async function prepareRequest<T>(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest,
   read: (cwd: string, reference: MediaReference, type: string, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal) {
-  // Woven 按画布顺序把引用表交给自定义适配器，原有分类数组的位置不变。
-  const referenceOrder = mediaType === "video" && (getRuntimePlatform().wovenClient || ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId))
-    ? request.referenceOrder : undefined;
+  // 引用标记只按原版指定的供应商校验，保留自定义适配器自己的提示词语法。
+  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId) ? request.referenceOrder : undefined;
   if (referenceOrder) {
     const media = { image: request.images, video: request.videos, audio: request.audios };
     for (const [index, reference] of referenceOrder.entries()) {
@@ -209,9 +208,11 @@ async function prepareRequest<T>(directory: string | undefined, mediaType: "imag
     voice: request.voice, speed: request.speed, volume: request.volume, pitch: request.pitch, language: request.language, format: request.format, sampleRate: request.sampleRate,
   };
   if (mediaType === "image") return { type: "image" as const, model: request.modelId, prompt: request.prompt, images, ratio: request.ratio, size: request.size, other: request.other };
+  // 自定义视频生成保留非空素材映射。报价仍按原版去掉该字段。
+  const order = referenceOrder ?? (getRuntimePlatform().wovenClient && request.referenceOrder?.length ? request.referenceOrder : undefined);
   return {
     type: "video" as const, model: request.modelId, prompt: request.prompt, images, other: request.other,
-    ...(referenceOrder ? { referenceOrder } : {}),
+    ...(order ? { referenceOrder: order } : {}),
     videos: await references(request.videos, "video"), audios: await references(request.audios, "audio"),
     firstFrame: (await references(request.firstFrame ? [request.firstFrame] : undefined, "image"))?.[0],
     lastFrame: (await references(request.lastFrame ? [request.lastFrame] : undefined, "image"))?.[0],
@@ -243,7 +244,7 @@ async function preparePriceRequest(directory: string | undefined, mediaType: "im
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
   try {
     const prepared = await prepareRequest(directory, mediaType, request, readPriceReference, combined);
-    if (prepared.type === "video" && !getRuntimePlatform().wovenClient) delete prepared.referenceOrder;
+    if (prepared.type === "video") delete prepared.referenceOrder;
     return prepared;
   }
   catch (error) {
