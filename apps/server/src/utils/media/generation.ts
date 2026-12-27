@@ -180,8 +180,10 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
 
 async function prepareRequest<T>(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest,
   read: (cwd: string, reference: MediaReference, type: string, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal) {
-  // 引用标记只按原版指定的供应商校验，保留自定义适配器自己的提示词语法。
-  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId) ? request.referenceOrder : undefined;
+  // 原版指定的适配器使用固定的占位符语法。自定义适配器只接收实际生成时的非空引用表。
+  const checkMarkers = ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId);
+  const customOrder = getRuntimePlatform().wovenClient && read === readReference && request.referenceOrder?.length;
+  const referenceOrder = mediaType === "video" && (checkMarkers || customOrder) ? request.referenceOrder : undefined;
   if (referenceOrder) {
     const media = { image: request.images, video: request.videos, audio: request.audios };
     for (const [index, reference] of referenceOrder.entries()) {
@@ -190,6 +192,8 @@ async function prepareRequest<T>(directory: string | undefined, mediaType: "imag
         : !!request[reference.type]);
       if (!available) invalid(`参考 ${index + 1} 指向的素材不存在，请重新选择引用`);
     }
+  }
+  if (referenceOrder && checkMarkers) {
     for (const match of request.prompt.matchAll(/\{\{ref (\d+)\}\}/g)) {
       if (!referenceOrder[Number(match[1]) - 1]) invalid(`引用标记 ${match[0]} 没有对应素材，请重新选择引用`);
     }
@@ -208,11 +212,9 @@ async function prepareRequest<T>(directory: string | undefined, mediaType: "imag
     voice: request.voice, speed: request.speed, volume: request.volume, pitch: request.pitch, language: request.language, format: request.format, sampleRate: request.sampleRate,
   };
   if (mediaType === "image") return { type: "image" as const, model: request.modelId, prompt: request.prompt, images, ratio: request.ratio, size: request.size, other: request.other };
-  // 自定义视频生成保留非空素材映射。报价仍按原版去掉该字段。
-  const order = referenceOrder ?? (getRuntimePlatform().wovenClient && request.referenceOrder?.length ? request.referenceOrder : undefined);
   return {
     type: "video" as const, model: request.modelId, prompt: request.prompt, images, other: request.other,
-    ...(order ? { referenceOrder: order } : {}),
+    ...(referenceOrder ? { referenceOrder } : {}),
     videos: await references(request.videos, "video"), audios: await references(request.audios, "audio"),
     firstFrame: (await references(request.firstFrame ? [request.firstFrame] : undefined, "image"))?.[0],
     lastFrame: (await references(request.lastFrame ? [request.lastFrame] : undefined, "image"))?.[0],
