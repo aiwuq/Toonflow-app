@@ -34,7 +34,9 @@ export async function develop(directory: string, input: unknown, host: PluginDev
     const guide = request.type === "node" ? nodeGuide : toolGuide;
     return {
       type: request.type,
-      instructions: localOnly ? "在工作区编写插件。使用 build 编译，使用 install 安装。轻量编译器和完整 SDK 均随 Woven 提供，首次使用时在本机校验并解压。" : instructions,
+      instructions: localOnly
+        ? instructions.replace("构建才会尝试复用或下载兼容的", "构建会优先复用缓存，缺少缓存时会在本机校验并解压 Woven 随附的")
+        : instructions,
       manifestExample: { type: request.type, name: request.type === "node" ? "customNode" : "customTool", displayName: "自定义插件", author: "", github: "", configRules: [] },
       documentation: localOnly ? guide.replaceAll("插件市场", "插件管理") : guide,
     };
