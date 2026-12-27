@@ -2,8 +2,7 @@ import logger from "morgan";
 import express from "express";
 import cors from "cors";
 import { dirname, resolve } from "node:path";
-import { lstat, readFile, readdir, unlink } from "@toonflow/file";
-import { createHash } from "node:crypto";
+import { lstat, readdir, unlink } from "@toonflow/file";
 import type { Request, Response, NextFunction } from "express";
 import buildRoute from "@/core";
 import { error, errorFromCause } from "@/lib/responseFormat";
@@ -128,7 +127,6 @@ export async function createApp({
     });
   }
   // ACT: 内置身份取自当前发行包的目录，不依赖作者或安装记录；更新后的同名插件仍属于内置插件。
-  const bundledRevisions = new Map<string, string>();
   app.locals.builtinPlugins = Object.fromEntries(await Promise.all(
     Object.entries({ tool: toolsRoot, node: nodesRoot, ext: extRoot, skill: skillsRoot, agent: agentsRoot }).map(async ([type, root]) => {
       const entries = root ? await readdir(root, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
@@ -139,20 +137,9 @@ export async function createApp({
       const pattern = type === "tool" ? /^[a-z][a-zA-Z0-9]*\.tool\.js$/ : /^[a-z][a-zA-Z0-9]*\.umd\.js$/;
       const names = entries.filter(entry => type === "skill" || type === "agent" ? entry.isDirectory() : entry.isFile() && (extNameFromFile ? !!extNameFromFile(entry.name) : pattern.test(entry.name)))
         .map(entry => entry.isDirectory() ? entry.name : extNameFromFile ? extNameFromFile(entry.name)! : entry.name.replace(/\.(?:tool|umd)\.js$/, ""));
-      // 内置名称用于筛选，只有当前发行包里的原文件需要保留卸载保护。
-      if (root && getRuntimePlatform().wovenClient && (type === "node" || type === "tool")) {
-        for (const name of names) {
-          const path = resolve(root, name + (type === "node" ? ".umd.js" : ".tool.js"));
-          bundledRevisions.set(`${type}:${name}`, createHash("sha256").update(await readFile(path)).digest("hex"));
-        }
-      }
       return [type, new Set(names)];
     }),
   ));
-  app.locals.overridesBuiltin = (type: string, name: string, revision: string) => {
-    const bundled = bundledRevisions.get(`${type}:${name}`);
-    return bundled && revision ? revision !== bundled : undefined;
-  };
 
   if (getRuntimePlatform().development) {
     await buildRoute();

@@ -44,7 +44,7 @@
 
 <script setup lang="ts">
 import { translate } from "@toonflow/i18n/vue";
-import { computed, defineAsyncComponent, nextTick, provide, ref, shallowRef, watch, type Component } from "vue";
+import { computed, defineAsyncComponent, nextTick, ref, shallowRef, watch, type Component } from "vue";
 import { memberModules, tenantWeb } from "@/pages/multiTenant/modules";
 import { useTenantFeature, useTenantItems } from "@/pages/multiTenant/tenantUi";
 import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
@@ -123,7 +123,6 @@ const settingsPanels = computed(() => {
 });
 const activePanel = shallowRef(settingsPanels.value[0]!);
 const visible = defineModel<boolean>({ default: false });
-provide("closeSettings", () => { visible.value = false; });
 const panelContent = ref<HTMLElement>();
 let revealing: AbortController | undefined;
 let openSection = "";
@@ -174,9 +173,7 @@ function revealSection(section: string) {
   revealing = controller;
   const reveal = () => {
     const target = container.querySelector(`#${CSS.escape(section)}`);
-    if (!target) return;
-    if (activePanel.value.id === "developer") target.scrollIntoView({ block: "nearest" });
-    else container.scrollTop += target.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    if (target) container.scrollTop += target.getBoundingClientRect().top - container.getBoundingClientRect().top;
   };
   const observer = new MutationObserver(reveal);
   observer.observe(container, { childList: true, subtree: true });

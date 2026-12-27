@@ -20,7 +20,6 @@ export default router.get("/", async (req, res) => {
       ...metadata,
       marketIdentifiers: u.pluginInstall.getMarketIdentifiers("node", name),
       builtin: metadata.origin === "module" || req.app.locals.builtinPlugins.node.has(name),
-      overridesBuiltin: req.app.locals.overridesBuiltin("node", name, metadata.revision),
       url: `/api/nodes/files?name=${name}`,
       config: canConfigure ? u.nodePlugins.getNodeConfig(metadata) : {},
       canConfigure,

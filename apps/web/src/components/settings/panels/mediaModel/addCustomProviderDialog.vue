@@ -95,7 +95,7 @@
           </el-form>
           <section class="providerTips" aria-label="使用 AI 生成供应商">
             <h4>{{ provider ? '使用 AI 修改供应商' : '还没有供应商文件？' }}</h4>
-            <p>{{ provider ? '将当前代码交给 AI，说明需要修改的功能，生成后可继续编辑并保存。' : '让 AI 读取供应商的接口文档并生成代码。' }}</p>
+            <p>{{ provider ? '将当前代码交给 AI，说明需要修改的功能，生成后可继续编辑并保存。' : '让 AI 读取接口文档并生成代码，遇到登录可手动操作。' }}</p>
             <div class="assistantActions">
               <el-button type="primary" :icon="IconSparkles" :loading="openingAgent" :disabled="!modelChoices.length || sourceDisabled" @click="openAgent">{{ provider ? 'AI 修改供应商' : 'AI 生成供应商' }}</el-button>
               <el-button :icon="IconCopy" :disabled="loadingSource || (!!provider && !revision)" @click="copyPrompt">复制提示词给其他 AI</el-button>

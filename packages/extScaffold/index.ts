@@ -52,7 +52,7 @@ export function createExtConfig(config: ExtMetadata, configUrl: string) {
             throw error;
           });
           if (process.env.WOVEN_MAC === "1" && config.id === "ext-image") {
-            readme = readme.split("扩展 ID 为 `ext-image`，包名为")[0]!.trimEnd();
+            readme = readme.replace("包名为 `@toonflow/ext-image`", "源码位于 `packages/ext/image`");
           }
           let css = "";
           for (const [name, asset] of Object.entries(bundle)) {

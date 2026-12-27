@@ -36,9 +36,6 @@
             <el-button v-if="canInstall" :size="adminPlugins ? 'default' : 'small'" type="primary" :icon="IconUpload" :loading="installing" aria-label="安装本地插件" @click="pluginFileInput?.click()">
               安装插件
             </el-button>
-            <el-button v-if="wovenClient && !isRemoteConnection && openSettingsPanel" size="small" :icon="IconLink" :disabled="installing" @click="openSettingsPanel('developer', 'pluginInstaller')">
-              手动安装插件
-            </el-button>
             <input ref="pluginFileInput" type="file" :accept="agentMarketEnabled ? '.ext.js,.umd.js,.tool.js,.agent.zip,.zip,.md,.tar,.tar.gz,.tgz' : '.ext.js,.umd.js,.tool.js,.zip,.md,.tar,.tar.gz,.tgz'" hidden @change="installFile" />
             <template v-if="agentMarketEnabled && selectedType === 'agent'">
               <el-button size="small" :icon="IconLink" :disabled="loading || !canManageAgents" @click="agentConnectVisible = true">连接远程 Agent</el-button>
@@ -55,7 +52,7 @@
           </button>
           <button
             v-for="(category, type) in pluginTypes"
-            v-show="marketAvailable || type !== 'agent' || agentMarketEnabled"
+            v-show="!adminPlugins || type !== 'agent' || agentMarketEnabled"
             :key="type"
             class="filterButton"
             type="button"
@@ -375,8 +372,7 @@ import { notifyPluginChange } from "@/lib/pluginChanges";
 import { translate } from "@toonflow/i18n/vue";
 import axios from "axios";
 import parse from "semver/functions/parse";
-import { computed, defineAsyncComponent, inject, markRaw, onMounted, onBeforeUnmount, ref, watch } from "vue";
-import { isRemoteConnection } from "@/lib/platform";
+import { computed, defineAsyncComponent, markRaw, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { IconBox, IconBook, IconTool, IconFileText, IconExternalLink, IconSparkles2, IconUpload, IconCloudUpload, IconShare, IconStar, IconStarFilled, IconLink, IconSettings, IconCopy } from "@tabler/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { toonflowAccountToken } from "@/stores/settings";
@@ -426,7 +422,6 @@ function visibleAuthor(author?: string) {
   return !!author && (!wovenClient.value || !/^(?:toonflow|hbai-ltd)$/i.test(author.trim()));
 }
 
-const openSettingsPanel = inject<(id: string, section?: string) => void>("openSettingsPanel");
 const marketAvailable = computed(() => !publicWeb.value && !wovenClient.value);
 const visibleTabs = computed(() => {
   if (wovenClient.value) return { installed: tabs.installed, mcp: tabs.mcp, ffmpeg: tabs.ffmpeg, localModels: tabs.localModels };
@@ -960,7 +955,7 @@ async function exportPlugin(plugin: Plugin) {
 
 function protectedPlugin(plugin: Plugin) {
   return (plugin.type === "node" || plugin.type === "tool")
-    && (plugin.origin === "module" || plugin.author === "Toonflow" || (wovenClient.value && plugin.builtin && plugin.overridesBuiltin === false));
+    && (plugin.origin === "module" || plugin.author === "Toonflow" || (wovenClient.value && plugin.builtin && plugin.author === "Woven"));
 }
 
 async function updatePlugin(plugin: Plugin, action: "setEnabled" | "uninstall", enabled?: boolean) {

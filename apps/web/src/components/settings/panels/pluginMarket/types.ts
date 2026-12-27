@@ -27,7 +27,6 @@ export interface Plugin {
   installedAt?: number;
   enabled?: boolean;
   builtin?: boolean;
-  overridesBuiltin?: boolean;
   canConfigure?: boolean;
   canManage?: boolean;
   configRules?: Raw<Rule[]>;

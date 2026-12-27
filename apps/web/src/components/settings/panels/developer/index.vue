@@ -62,7 +62,7 @@
         </div>
       </div>
       <el-text v-if="!isRemoteConnection && updateUrlError" type="danger" role="alert">{{ updateUrlError }}</el-text>
-      <div v-if="!isRemoteConnection" id="pluginInstaller" class="pluginInstaller">
+      <div v-if="!isRemoteConnection" class="pluginInstaller">
         <div class="installerHeader">
           <h3>手动安装插件</h3>
           <el-select v-model="installType" class="typeSelect" :disabled="!!installing" aria-label="安装插件类型">
@@ -71,8 +71,7 @@
           </el-select>
         </div>
         <div class="toolDescription">
-          <p v-if="wovenClient">{{ selectedInstaller.description }} {{ translate("设置") }} → {{ translate("插件管理") }} → {{ translate("已安装") }}</p>
-          <p v-else>{{ selectedInstaller.description }}{{ translate("支持本地文件或文件直链，安装后可在插件市场查看。") }}</p>
+          <p>{{ selectedInstaller.description }}{{ wovenClient ? translate("支持本地文件或文件直链，安装后可在插件管理中查看。") : translate("支持本地文件或文件直链，安装后可在插件市场查看。") }}</p>
         </div>
         <el-checkbox v-model="forceInstall" :disabled="!!installing">强制安装（允许覆盖同版本或降级）</el-checkbox>
         <input ref="fileInput" class="fileInput" type="file" :accept="selectedInstaller.accept" @change="installFile" />
@@ -138,7 +137,7 @@
 import { notifyPluginChange } from "@/lib/pluginChanges";
 import { locale, msg, translate, type MessageDescriptor } from "@toonflow/i18n/vue";
 import { wovenClient } from "@/stores/multiTenant";
-import { computed, defineAsyncComponent, inject, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { woven } from "../../../../../../../woven";
 import { useRouter } from "vue-router";
 import { useDeveloperStore } from "@/stores/developer";
@@ -156,7 +155,6 @@ import { IconCode, IconTerminal2, IconFolderOpen, IconFileText, IconDownload, Ic
 const developerStore = useDeveloperStore();
 const hello = useHelloStore();
 const router = useRouter();
-const closeSettings = inject<() => void>("closeSettings");
 const resettingHello = ref(false);
 const providerDebugDialog = defineAsyncComponent(() => import("./providerDebugDialog.vue"));
 const providerDebugVisible = ref(false);
@@ -197,7 +195,7 @@ async function saveCustomUpdateUrl() {
     if (url && !URL.canParse(url)) throw new Error("请输入有效的 HTTP(S) 目录地址");
     if (url) {
       if (wovenClient.value && !isWovenUpdateSource(url))
-        throw new Error("请使用自有 HTTPS 更新目录，本机调试可使用回环地址。请勿填写原发布渠道、账号、查询参数或锚点。");
+        throw new Error(translate("请使用自有 HTTPS 更新目录，本机调试可使用回环地址。请勿填写原发布渠道、账号、查询参数或锚点。"));
       const parsed = new URL(url);
       if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash || url.length > 2048)
         throw new Error("请输入不含账号、查询参数或锚点的 HTTP(S) 目录地址");
@@ -222,8 +220,7 @@ async function resetHello() {
   try {
     await hello.reset();
     loadStorage();
-    // 首页会被缓存，切到引导页时需收起挂载到页面根部的设置弹窗。
-    if (!await router.replace("/hello") && wovenClient.value) closeSettings?.();
+    await router.replace("/hello");
   } catch {
     ElMessage.error("重置引导失败，请重试");
   } finally {

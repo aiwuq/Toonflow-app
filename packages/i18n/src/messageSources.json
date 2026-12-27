@@ -18151,5 +18151,68 @@
   ],
   "未知模型": [
     "packages/modelIcons/src/modelIcon.vue"
+  ],
+  "构建 {0}": [
+    "apps/web/src/components/settings/panels/about/index.vue",
+    "apps/web/src/components/updateBox/wovenNotes.ts"
+  ],
+  "安装包更新": [
+    "apps/web/src/components/settings/panels/about/index.vue"
+  ],
+  "请使用 Woven 安装包更新": [
+    "apps/web/src/components/settings/panels/about/index.vue"
+  ],
+  "请保存项目，退出 Woven 后使用完整的 Woven 安装包重新安装。": [
+    "apps/web/src/App.vue",
+    "apps/web/src/components/settings/panels/about/index.vue",
+    "apps/desktop/src/update/macPkgUpdater.ts"
+  ],
+  "匿名使用统计已关闭": [
+    "apps/web/src/components/settings/panels/about/privacy.vue"
+  ],
+  "Woven 不上报使用统计。模型请求由你配置的供应商处理。": [
+    "apps/web/src/components/settings/panels/about/privacy.vue"
+  ],
+  "多人协作时显示在光标旁的名称。留空时使用电脑名称。": [
+    "apps/web/src/components/settings/panels/general/index.vue"
+  ],
+  "项目文件可保存在本机磁盘或云端。更换存储位置后，重新启动 Woven 生效。": [
+    "apps/web/src/components/settings/panels/storage/index.vue"
+  ],
+  "请扫描另一台设备的互联二维码": [
+    "apps/web/src/components/mobileConnect.vue",
+    "apps/server/src/remoteConnection.ts"
+  ],
+  "恢复了完整的插件说明、手动安装流程和启动时的插件识别方式。": [
+    "apps/web/src/components/updateBox/wovenNotes.ts"
+  ],
+  "支持本地文件或文件直链，安装后可在插件管理中查看。": [
+    "apps/web/src/components/settings/panels/developer/index.vue"
+  ],
+  "请使用自有 HTTPS 更新目录，本机调试可使用回环地址。请勿填写原发布渠道、账号、查询参数或锚点。": [
+    "apps/web/src/components/settings/panels/developer/index.vue"
+  ],
+  "请使用桌面端或 Android 客户端连接其他设备。": [
+    "apps/web/src/components/mobileConnect.vue"
+  ],
+  "请使用桌面端或移动客户端连接其他设备": [
+    "apps/web/src/lib/mobile.ts"
+  ],
+  "打开安装器后，请保存工作并退出 Woven。安装完成后重新打开应用。": [
+    "apps/web/src/components/settings/panels/about/index.vue"
+  ],
+  "请使用供应商提供的 API Key，费用由该供应商收取。": [
+    "apps/web/src/components/settings/panels/languageModel/addCustomProviderDialog.vue",
+    "apps/web/src/components/settings/panels/mediaModel/addCustomProviderDialog.vue"
+  ],
+  "该 ID 已保留，请使用其他 ID": [
+    "apps/web/src/components/settings/panels/languageModel/addCustomProviderDialog.vue"
+  ],
+  "当前连接已失效，请重新连接": [
+    "apps/web/src/components/settings/panels/pluginMarket/index.vue"
+  ],
+  "本版本仅支持本地插件管理": [
+    "apps/web/src/components/settings/panels/pluginMarket/marketUpload.ts",
+    "apps/server/src/utils/plugins/development.ts"
   ]
 }

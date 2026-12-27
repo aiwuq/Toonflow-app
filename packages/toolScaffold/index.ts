@@ -49,10 +49,10 @@ export async function createToolConfig(
     description: config.description.trim(),
     prompt: config.prompt?.trim() ?? "",
     readme: !wovenBuiltin ? readme
-      : config.name === "browser" ? readme.split("## 开发")[0]!.trimEnd()
-      : config.name === "pluginDeveloper" ? "# 插件开发工具\n\n在当前工作区编写、编译和安装本地节点和工具。首次使用时会校验并解压内置 SDK，编译依赖无须另行下载。"
+      : config.name === "browser" ? readme.replaceAll("bun run --filter @toonflow/tool-browser", "bun run --cwd packages/tools/browser")
+      : config.name === "pluginDeveloper" ? readme.replace("构建才会尝试复用或下载兼容的", "构建会优先复用缓存，缺少缓存时会在本机校验并解压 Woven 随附的")
       : readme,
-    author: wovenBuiltin ? "" : config.author.trim(),
+    author: wovenBuiltin ? "Woven" : config.author.trim(),
     github: wovenBuiltin ? "" : config.github.trim(),
   });
   const metadataJson = JSON.stringify(metadata).replaceAll("/", "\\u002f");
