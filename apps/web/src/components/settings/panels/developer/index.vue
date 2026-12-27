@@ -62,7 +62,7 @@
         </div>
       </div>
       <el-text v-if="!isRemoteConnection && updateUrlError" type="danger" role="alert">{{ updateUrlError }}</el-text>
-      <div v-if="!isRemoteConnection" class="pluginInstaller">
+      <div v-if="!isRemoteConnection" id="pluginInstaller" class="pluginInstaller">
         <div class="installerHeader">
           <h3>手动安装插件</h3>
           <el-select v-model="installType" class="typeSelect" :disabled="!!installing" aria-label="安装插件类型">
@@ -71,7 +71,8 @@
           </el-select>
         </div>
         <div class="toolDescription">
-          <p>{{ selectedInstaller.description }}{{ clientText("支持本地文件或文件直链，安装后可在插件市场查看。") }}</p>
+          <p v-if="wovenClient">{{ selectedInstaller.description }} {{ translate("设置") }} → {{ translate("插件管理") }} → {{ translate("已安装") }}</p>
+          <p v-else>{{ selectedInstaller.description }}{{ translate("支持本地文件或文件直链，安装后可在插件市场查看。") }}</p>
         </div>
         <el-checkbox v-model="forceInstall" :disabled="!!installing">强制安装（允许覆盖同版本或降级）</el-checkbox>
         <input ref="fileInput" class="fileInput" type="file" :accept="selectedInstaller.accept" @change="installFile" />
@@ -136,14 +137,16 @@
 <script setup lang="ts">
 import { notifyPluginChange } from "@/lib/pluginChanges";
 import { locale, msg, translate, type MessageDescriptor } from "@toonflow/i18n/vue";
-import { clientText } from "@/stores/multiTenant";
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { wovenClient } from "@/stores/multiTenant";
+import { confirmPluginInstall } from "@/lib/pluginInstallConfirmation";
+import { computed, defineAsyncComponent, inject, ref, watch } from "vue";
+import { woven } from "../../../../../../../woven";
 import { useRouter } from "vue-router";
 import { useDeveloperStore } from "@/stores/developer";
 import { useHelloStore } from "@/stores/hello";
 import { saveSettings, settings } from "@/stores/settings";
 import { desktopUpdateSnapshot } from "@/stores/desktopUpdate";
-import type { updateSnapshot } from "@toonflow/contracts/desktop";
+import { isWovenUpdateSource, type updateSnapshot } from "@toonflow/contracts/desktop";
 import saveFile from "@/lib/saveFile";
 import { actualPlatform, isRemoteConnection, platformSimulation, setPlatformSimulation } from "@/lib/platform";
 import { installPluginFile } from "../../installPluginFile";
@@ -154,6 +157,7 @@ import { IconCode, IconTerminal2, IconFolderOpen, IconFileText, IconDownload, Ic
 const developerStore = useDeveloperStore();
 const hello = useHelloStore();
 const router = useRouter();
+const closeSettings = inject<() => void>("closeSettings");
 const resettingHello = ref(false);
 const providerDebugDialog = defineAsyncComponent(() => import("./providerDebugDialog.vue"));
 const providerDebugVisible = ref(false);
@@ -162,7 +166,7 @@ const systemPromptVisible = ref(false);
 const updateBox = defineAsyncComponent(() => import("@/components/updateBox/index.vue"));
 const updateBoxVisible = ref(false);
 const openingUpdateBox = ref(false);
-const updateBoxBuild = ref({ version: import.meta.env.appVersion ?? "", hash: import.meta.env.DEV ? "dev" : "" });
+const updateBoxBuild = ref({ version: import.meta.env.appVersion ?? "", hash: import.meta.env.DEV ? "dev" : import.meta.env.wovenMac ? woven.build : "" });
 const developerLocked = computed(() => !developerStore.developerConfirmed);
 const customUpdateUrl = ref(typeof settings.value.desktopUpdateCustomUrl === "string" ? settings.value.desktopUpdateCustomUrl : "");
 const savingUpdateUrl = ref(false);
@@ -193,6 +197,8 @@ async function saveCustomUpdateUrl() {
   try {
     if (url && !URL.canParse(url)) throw new Error("请输入有效的 HTTP(S) 目录地址");
     if (url) {
+      if (wovenClient.value && !isWovenUpdateSource(url))
+        throw new Error("请使用自有 HTTPS 更新目录，本机调试可使用回环地址。请勿填写原发布渠道、账号、查询参数或锚点。");
       const parsed = new URL(url);
       if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash || url.length > 2048)
         throw new Error("请输入不含账号、查询参数或锚点的 HTTP(S) 目录地址");
@@ -200,7 +206,7 @@ async function saveCustomUpdateUrl() {
     savingUpdateUrl.value = true;
     await saveSettings(current => ({
       desktopUpdateCustomUrl: url,
-      ...(url || current.desktopUpdateSource !== "custom" ? {} : { desktopUpdateSource: "official" }),
+      ...(url || current.desktopUpdateSource !== "custom" ? {} : { desktopUpdateSource: wovenClient.value ? undefined : "official" }),
     }));
     customUpdateUrl.value = url;
     ElMessage.success("自定义更新源已保存");
@@ -217,7 +223,8 @@ async function resetHello() {
   try {
     await hello.reset();
     loadStorage();
-    await router.replace("/hello");
+    // 首页会被缓存，切到引导页时需收起挂载到页面根部的设置弹窗。
+    if (!await router.replace("/hello") && wovenClient.value) closeSettings?.();
   } catch {
     ElMessage.error("重置引导失败，请重试");
   } finally {
@@ -245,6 +252,7 @@ const installing = ref<"file" | "url" | "">("");
 const installError = ref("");
 const installedName = ref("");
 watch(installType, () => {
+  if (wovenClient.value) forceInstall.value = false;
   pluginUrl.value = "";
   installError.value = "";
   installedName.value = "";
@@ -309,7 +317,7 @@ async function exportStorage() {
   storageMessage.value = "";
   try {
     const data = readStorage();
-    await saveFile(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), "toonflowLocalStorage.json");
+    await saveFile(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), wovenClient.value ? "wovenLocalStorage.json" : "toonflowLocalStorage.json");
   } catch (err) {
     storageError.value = err instanceof Error ? err.message : "导出缓存失败";
   }
@@ -366,14 +374,23 @@ async function installUrl() {
 
 async function installPlugin(sourceType: "file" | "url", file?: File) {
   const type = installType.value;
+  const url = pluginUrl.value.trim();
+  const force = forceInstall.value;
   installing.value = sourceType;
   installError.value = "";
   installedName.value = "";
   try {
+    if (wovenClient.value && force) {
+      const address = !file && URL.canParse(url) ? new URL(url) : undefined;
+      if (!file && (!address || !["http:", "https:"].includes(address.protocol) || address.username || address.password))
+        throw new Error(translate("仅支持不含账号密码的 HTTP / HTTPS 地址"));
+      const name = file?.name || address?.pathname.split("/").pop() || selectedInstaller.value.label;
+      if (!await confirmPluginInstall({ name, type, source: address?.origin, overwrite: true })) return;
+    }
     if (file) {
-      installedName.value = await installPluginFile(type, file, forceInstall.value);
+      installedName.value = await installPluginFile(type, file, force);
     } else {
-      const { data } = await axios.post(`/api/${type === "ext" ? "ext" : `${type}s`}/install`, { url: pluginUrl.value.trim(), force: forceInstall.value }, { headers: { "x-toonflow-workspace": "1" } });
+      const { data } = await axios.post(`/api/${type === "ext" ? "ext" : `${type}s`}/install`, { url, force }, { headers: { "x-toonflow-workspace": "1" } });
       if (data.code !== 200) throw new Error(data.message || "安装失败");
       installedName.value = data.data.name;
       notifyPluginChange(type, data.data.name, "installed", data.data.revision);
@@ -381,6 +398,7 @@ async function installPlugin(sourceType: "file" | "url", file?: File) {
   } catch (err) {
     installError.value = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data.message || "安装失败，请检查网络后重试" : err instanceof Error ? err.message : "安装失败";
   } finally {
+    if (wovenClient.value) forceInstall.value = false;
     installing.value = "";
   }
 }

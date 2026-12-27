@@ -91,10 +91,7 @@ export function stopDesktopUpdateObservation() {
 }
 
 export function registerDesktopAutoUpdate() {
-  if (desktopUpdateSource.value === "local") {
-    void runDesktopUpdate("read").catch(() => {});
-    return () => {};
-  }
+  // 本地模式只读版本信息。保留活动监听，便于用户在本次运行中选用自有源。
   const intervalMs = 15 * 60 * 1000;
   const activityEvents = ["pointerdown", "keydown", "wheel"];
   let lastActivityAt = -Infinity;

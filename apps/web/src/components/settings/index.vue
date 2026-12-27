@@ -44,7 +44,7 @@
 
 <script setup lang="ts">
 import { translate } from "@toonflow/i18n/vue";
-import { computed, defineAsyncComponent, nextTick, ref, shallowRef, watch, type Component } from "vue";
+import { computed, defineAsyncComponent, nextTick, provide, ref, shallowRef, watch, type Component } from "vue";
 import { memberModules, tenantWeb } from "@/pages/multiTenant/modules";
 import { useTenantFeature, useTenantItems } from "@/pages/multiTenant/tenantUi";
 import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
@@ -103,7 +103,7 @@ const allSettingsPanels: SettingsPanel[] = [
     groupLabel: "其他",
     component: defineAsyncComponent(() => import("./panels/personalization/index.vue")),
   },
-  { id: "developer", label: "开发者选项", icon: IconCode, component: import.meta.env.wovenMac ? moduleUnavailable : defineAsyncComponent(() => import("./panels/developer/index.vue")) },
+  { id: "developer", label: "开发者选项", icon: IconCode, component: defineAsyncComponent(() => import("./panels/developer/index.vue")) },
   { id: "storage", get label() { return translate("文件存储"); }, icon: IconDatabase, component: defineAsyncComponent(() => import("./panels/storage/index.vue")) },
   { id: "multiTenant", label: "多租户能力", icon: IconUsersGroup, component: import.meta.env.wovenMac ? moduleUnavailable : defineAsyncComponent(() => import("./panels/multiTenant/index.vue")) },
   { id: "about", label: "关于", icon: IconInfoCircle, component: defineAsyncComponent(() => import("./panels/about/index.vue")) },
@@ -111,7 +111,7 @@ const allSettingsPanels: SettingsPanel[] = [
 // 设置分类用独立的文案，不和登录框、表格里表示用户名的“账号”共用词条。
 const publicAccountPanel = { ...allSettingsPanels[0]!, get label() { return translate("我的账号"); } };
 const settingsPanels = computed(() => {
-  if (wovenClient.value) return allSettingsPanels.filter(item => !["account", "multiTenant", "developer"].includes(item.id));
+  if (wovenClient.value) return allSettingsPanels.filter(item => !["account", "multiTenant"].includes(item.id));
   if (!publicWeb.value) return allSettingsPanels;
   const panels = allSettingsPanels.filter(item => ["account", "general", "about"].includes(item.id))
     .map(item => item.id === "account" ? publicAccountPanel : item);
@@ -123,6 +123,7 @@ const settingsPanels = computed(() => {
 });
 const activePanel = shallowRef(settingsPanels.value[0]!);
 const visible = defineModel<boolean>({ default: false });
+provide("closeSettings", () => { visible.value = false; });
 const panelContent = ref<HTMLElement>();
 let revealing: AbortController | undefined;
 let openSection = "";
@@ -173,7 +174,9 @@ function revealSection(section: string) {
   revealing = controller;
   const reveal = () => {
     const target = container.querySelector(`#${CSS.escape(section)}`);
-    if (target) container.scrollTop += target.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    if (!target) return;
+    if (activePanel.value.id === "developer") target.scrollIntoView({ block: "nearest" });
+    else container.scrollTop += target.getBoundingClientRect().top - container.getBoundingClientRect().top;
   };
   const observer = new MutationObserver(reveal);
   observer.observe(container, { childList: true, subtree: true });

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { nodeBinding } from "@/utils/multiTenant/registry";
 import { t, translateMessage } from "@/lib/i18n";
+import { getRuntimePlatform } from "@/lib/platform";
 import { mkdir, mkdtemp, lstat, readFile, readdir, rename, rm, unlink, writeFile } from "@toonflow/file";
 import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
@@ -52,8 +53,13 @@ export function parsePluginVersion(value: unknown) {
 export function requireNewerVersion(current: unknown, incoming: unknown, label: string) {
   const installed = parsePluginVersion(current);
   const next = parsePluginVersion(incoming);
-  if (!installed || !next) invalid(t`${label}已安装，但现有或待安装版本缺失或无效，无法判断更新顺序；请在开发者设置中使用强制安装`, 409);
-  if (Bun.semver.order(next, installed) <= 0) invalid(t`${label}已安装版本 ${installed}，待安装版本 ${next} 不高于现有版本；如需覆盖或降级，请在开发者设置中使用强制安装`, 409);
+  if (installed && next && Bun.semver.order(next, installed) > 0) return;
+  const message = installed && next
+    ? t`${label}已安装版本 ${installed}，待安装版本 ${next} 不高于现有版本；如需覆盖或降级，请在开发者设置中使用强制安装`
+    : t`${label}已安装，但现有或待安装版本缺失或无效，无法判断更新顺序；请在开发者设置中使用强制安装`;
+  if (!getRuntimePlatform().wovenClient) invalid(message, 409);
+  const path = [translateMessage("设置"), translateMessage("开发者选项"), translateMessage("手动安装插件")].join(" → ");
+  invalid(message.includes("开发者设置") ? message.replace("开发者设置", `「${path}」`) : `${message} (${path})`, 409);
 }
 
 function nodeVersion(source: string) {

@@ -11,8 +11,8 @@ const router = createRouter({
     },
     {
       path: "/hello",
-      beforeEnter: async () => wovenClient.value || publicWeb.value || await useHelloStore().load() ? { path: "/home", replace: true } : true,
-      component: import.meta.env.wovenMac ? () => import("@/pages/home/index.vue") : () => import("@/pages/hello/index.vue"),
+      beforeEnter: async () => publicWeb.value || await useHelloStore().load() ? { path: "/home", replace: true } : true,
+      component: () => import("@/pages/hello/index.vue"),
     },
     {
       path: "/home",

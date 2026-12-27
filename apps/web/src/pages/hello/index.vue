@@ -20,10 +20,10 @@
       </div>
       <div v-else class="welcomeContent">
         <h1 id="welcomeTitle">{{ wovenClient ? "欢迎使用 Woven" : "快速开始" }}</h1>
-        <p v-if="wovenClient" class="description">使用 Toonflow 账号登录，或配置第三方模型。</p>
+        <p v-if="wovenClient" class="description">配置第三方模型，也可以稍后在设置中添加供应商。</p>
         <p v-else class="description">登录 Toonflow 即可免配置快速开始，直接开启创作。</p>
-        <accountPanel v-if="!loggedIn" class="accountContent" @loggedIn="startWithAccount" />
-        <el-button v-else class="startButton" type="primary" :loading="saving" @click="completeSetup">开始使用</el-button>
+        <accountPanel v-if="accountPanel && !loggedIn" class="accountContent" @loggedIn="startWithAccount" />
+        <el-button v-else-if="loggedIn" class="startButton" type="primary" :loading="saving" @click="completeSetup">开始使用</el-button>
         <div class="secondaryActions">
           <template v-if="!publicWeb">
             <el-button class="secondaryButton" round :disabled="saving" @click="view = 'custom'">
@@ -67,7 +67,7 @@ import bg from "./bg.vue";
 import languageSelect from "@/components/languageSelect.vue";
 import { mobileConnectionLabel } from "@/lib/mobile";
 
-const accountPanel = defineAsyncComponent(() => import("@/components/settings/panels/account/index.vue"));
+const accountPanel = import.meta.env.wovenMac ? undefined : defineAsyncComponent(() => import("@/components/settings/panels/account/index.vue"));
 const languageModel = defineAsyncComponent(() => import("@/components/settings/panels/languageModel/index.vue"));
 const mobileConnect = defineAsyncComponent(() => import("@/components/mobileConnect.vue"));
 const mobileConnectVisible = ref(false);
@@ -87,7 +87,7 @@ async function completeSetup() {
   saving.value = true;
   try {
     await hello.complete();
-    anonymousData.track(view.value === "custom" || toonflowAccountToken.value ? "onboarding.complete" : "onboarding.skip");
+    if (!wovenClient.value) anonymousData.track(view.value === "custom" || toonflowAccountToken.value ? "onboarding.complete" : "onboarding.skip");
     await router.replace("/home");
   } catch {
     ElMessage.error("保存引导状态失败，请重试");

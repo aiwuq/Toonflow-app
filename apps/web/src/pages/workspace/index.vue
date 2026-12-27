@@ -131,7 +131,7 @@ const settingsVisible = ref(false);
 const settingsDialog = ref<InstanceType<typeof settings>>();
 const modelInstaller = ref<InstanceType<typeof modelInstallDialog>>();
 const workspaceDialogOpen = computed(() => settingsVisible.value || !!modelInstaller.value?.visible);
-provide("openSettingsPanel", (id: string) => settingsDialog.value?.openPanel(id));
+provide("openSettingsPanel", (id: string, section?: string) => settingsDialog.value?.openPanel(id, section));
 provide("openModelInstaller", (id: string) => modelInstaller.value?.open(id));
 // 多租户成员不能自己添加模型：节点的模型列表为空时提示联系管理员，不显示单机的配置与登录引导。
 const memberModelGuide = ({ modelType = "text" }: { modelType?: ModelKind }) => h("span", emptyModelHint(modelType));

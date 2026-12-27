@@ -21,6 +21,10 @@
           </div>
         </div>
         <div class="updateActions">
+          <el-select v-if="wovenClient && isWovenUpdateSource(customUpdateUrl)" :modelValue="updateSource" aria-label="更新源" size="small" :disabled="working || sourceSaving" @change="saveUpdateSource">
+            <el-option label="安装包更新" value="local" />
+            <el-option label="自定义源" value="custom" />
+          </el-select>
           <span v-if="updateSource === 'local'">请使用 Woven 安装包更新</span>
           <el-button v-else-if="isMobile && !wovenClient" tag="a" size="small" type="primary" plain :href="`${repositoryUrl}/releases/latest`" target="_blank" rel="noopener noreferrer">
             前往 GitHub 更新
@@ -242,6 +246,7 @@ import logoUrl from "@toonflow/assets/logo.svg";
 import type { Sponsor } from "@toonflow/contracts/channel";
 import http from "@/lib/http";
 import { saveSettings } from "@/stores/settings";
+import { isWovenUpdateSource } from "@toonflow/contracts/desktop";
 import {
   desktopAutoUpdate,
   desktopUpdateSource as updateSource,
@@ -350,10 +355,12 @@ function openUpdate() {
 async function saveUpdateSource(source: string) {
   if (actualPlatform.isRemoteConnection) return;
   if (source === updateSource.value || sourceSaving.value || working.value) return;
-  if (source !== "official" && source !== "github" && (source !== "custom" || !customUpdateUrl.value)) return;
+  if (wovenClient.value) {
+    if (source !== "local" && (source !== "custom" || !isWovenUpdateSource(customUpdateUrl.value))) return;
+  } else if (source !== "official" && source !== "github" && (source !== "custom" || !customUpdateUrl.value)) return;
   sourceSaving.value = true;
   try {
-    await saveSettings(() => ({ desktopUpdateSource: source }));
+    await saveSettings(() => ({ desktopUpdateSource: source === "local" ? undefined : source }));
   } catch (error) {
     ElMessage.error(getUpdateError(error));
   } finally {

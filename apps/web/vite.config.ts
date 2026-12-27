@@ -55,6 +55,8 @@ export default defineConfig(({ command }) => ({
         }
       },
       load(id) {
+        // 只在画布版替换说明模块，避免把原版说明附带的账号和市场截图打入安装包。
+        if (id.endsWith("/components/updateBox/updateNotes.ts")) return 'export { releaseIntro, releaseCategories } from "./wovenNotes";';
         if (id === "\0wovenLogo") return 'export default "/woven.png"';
         if (id === "\0wovenInlineLogo") return `export default '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><image href="/woven.png" width="256" height="256"/></svg>'`;
       },

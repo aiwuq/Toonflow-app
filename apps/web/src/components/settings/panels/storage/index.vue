@@ -49,7 +49,8 @@
 
 <script setup lang="ts">
 import { t, translate } from "@toonflow/i18n/vue";
-import { clientText, wovenClient } from "@/stores/multiTenant";
+import { wovenClient } from "@/stores/multiTenant";
+import { requireBrowserTool } from "../browserTool";
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { IconCloud, IconDeviceDesktop, IconUpload } from "@tabler/icons-vue";
@@ -109,10 +110,7 @@ const assistant = {
   async prepare(signal: AbortSignal) {
     const { tools } = await http<{ tools: { name: string; enabled: boolean; loadError?: string }[] }>({ method: "GET", url: "/api/tools/get", signal });
     signal.throwIfAborted();
-    const browser = tools.find(tool => tool.name === "browser");
-    if (!browser) throw new Error(clientText("未安装网页浏览器工具，请在「插件市场」的「工具」中安装"));
-    if (!browser.enabled) throw new Error(clientText("网页浏览器工具已停用，请在「插件市场」的「工具」中启用"));
-    if (browser.loadError) throw new Error(t`浏览器工具加载失败：${browser.loadError}`);
+    requireBrowserTool(tools);
     return { askUserEnabled: tools.some(tool => tool.name === "askUser" && tool.enabled && !tool.loadError) };
   },
 };
